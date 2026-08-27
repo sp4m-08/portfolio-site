@@ -93,9 +93,16 @@ export default function SpatialHUD({ lenis }) {
         <div className="flex items-center gap-3">
           <button
             onClick={() => scrollToStation(0)}
-            className="flex items-center gap-2 font-mono text-xs tracking-wider text-bone hover:text-lime transition-colors"
+            className="flex items-center gap-2.5 font-mono text-xs tracking-wider text-bone hover:text-lime transition-colors group"
           >
-            <span className="h-2.5 w-2.5 rounded-sm bg-lime shadow-[0_0_8px_rgba(198,244,50,0.8)]" />
+            <svg
+              viewBox="0 0 64 64"
+              className="h-4 w-4 fill-lime drop-shadow-[0_0_6px_rgba(198,244,50,0.8)] transition-transform duration-300 group-hover:scale-110"
+            >
+              <path d="M32 8C20 8 12 18 12 29C12 40 22 54 30.5 57.5C31.5 57.9 32.5 57.9 33.5 57.5C42 54 52 40 52 29C52 18 44 8 32 8Z" />
+              <path d="M22 26C20 28 18.5 32 19 36C19.5 40 22.5 43 25.5 41C28.5 39 30 35 29.5 31C29 27 24 24 22 26Z" fill="#0A0A0B" />
+              <path d="M42 26C44 28 45.5 32 45 36C44.5 40 41.5 43 38.5 41C35.5 39 34 35 34.5 31C35 27 40 24 42 26Z" fill="#0A0A0B" />
+            </svg>
             <span className="font-bold">SAUNOK ROY</span>
             <span className="text-graphite hidden sm:inline">// DEV-01</span>
           </button>
