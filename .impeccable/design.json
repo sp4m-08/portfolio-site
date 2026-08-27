@@ -1,0 +1,178 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-08-07T22:25:00.000Z",
+  "title": "Design System: Saunok Roy Portfolio",
+  "extensions": {
+    "colorMeta": {
+      "primary": {
+        "role": "primary",
+        "displayName": "Bioluminescent Lime",
+        "canonical": "#c6f432",
+        "tonalRamp": [
+          "#1a2e05",
+          "#2e4f09",
+          "#487a0f",
+          "#68ab17",
+          "#8cdd21",
+          "#c6f432",
+          "#defa70",
+          "#f4fdc2"
+        ]
+      },
+      "cyan-accent": {
+        "role": "secondary",
+        "displayName": "Electric Cyan",
+        "canonical": "#00ADD8",
+        "tonalRamp": [
+          "#021e26",
+          "#053847",
+          "#095c73",
+          "#0c83a3",
+          "#00ADD8",
+          "#38c8ec",
+          "#7ce0f5",
+          "#c2f3fb"
+        ]
+      },
+      "dark-ink": {
+        "role": "neutral",
+        "displayName": "Dark Ink Void",
+        "canonical": "#0a0a0b",
+        "tonalRamp": [
+          "#050506",
+          "#0a0a0b",
+          "#141416",
+          "#1e1e22",
+          "#2a2a30",
+          "#3c3c44",
+          "#555560",
+          "#787884"
+        ]
+      },
+      "light-bone": {
+        "role": "neutral",
+        "displayName": "Light Bone",
+        "canonical": "#fafaf9",
+        "tonalRamp": [
+          "#8a8a86",
+          "#abaaa4",
+          "#cac8c2",
+          "#e5e4de",
+          "#efede8",
+          "#f5f4f0",
+          "#fafaf9",
+          "#ffffff"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display Hero Headline",
+        "purpose": "Kinetic 3D interactive hero title and primary portfolio anchors."
+      },
+      "headline": {
+        "displayName": "Section Headline",
+        "purpose": "Major section anchor titles with 3D perspective flip."
+      },
+      "label": {
+        "displayName": "Monospace Label",
+        "purpose": "System telemetry, dates, skill chips, and hardware pinouts."
+      }
+    },
+    "shadows": [
+      {
+        "name": "bioluminescent-glow",
+        "value": "0 0 20px rgba(198, 244, 50, 0.15)",
+        "purpose": "Active neon hover halo on interactive badges and buttons."
+      },
+      {
+        "name": "glass-modal",
+        "value": "0 25px 90px rgba(0, 0, 0, 0.9)",
+        "purpose": "Deep cinematic backdrop shadow for 3D planetary project modal."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-elastic",
+        "value": "elastic.out(1, 0.4)",
+        "purpose": "Spring recoil on magnetic 3D letters and cursor buttons."
+      },
+      {
+        "name": "ease-kinetic-wipe",
+        "value": "power4.out",
+        "purpose": "Character and word mask reveal timing on scroll."
+      }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" },
+      { "name": "md", "value": "768px" },
+      { "name": "lg", "value": "1024px" },
+      { "name": "xl", "value": "1280px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Filled Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Pill-shaped primary action button with translateY lift on hover.",
+      "html": "<button class=\"ds-btn-primary\">View Projects</button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; gap: 8px; padding: 14px 28px; border-radius: 9999px; background: #0a0a0b; color: #fafaf9; font-size: 14px; font-weight: 500; border: 1px solid transparent; cursor: pointer; transition: transform 0.25s, box-shadow 0.25s, background 0.25s; } .ds-btn-primary:hover { transform: translateY(-2px); box-shadow: 0 12px 30px rgba(198, 244, 50, 0.16); background: #efede8; color: #0a0a0b; }"
+    },
+    {
+      "name": "Ghost Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Secondary outline button with neon border transition.",
+      "html": "<button class=\"ds-btn-ghost\">Get In Touch</button>",
+      "css": ".ds-btn-ghost { display: inline-flex; align-items: center; gap: 8px; padding: 14px 28px; border-radius: 9999px; background: transparent; color: #efede8; font-size: 14px; font-weight: 500; border: 1px solid rgba(239, 237, 232, 0.22); cursor: pointer; transition: transform 0.25s, border-color 0.25s, color 0.25s; } .ds-btn-ghost:hover { transform: translateY(-2px); border-color: #c6f432; color: #c6f432; }"
+    },
+    {
+      "name": "Skill Chip Badge",
+      "kind": "chip",
+      "refersTo": "chip-skill",
+      "description": "Monospace pill badge displaying hardware/software capabilities.",
+      "html": "<span class=\"ds-chip\">ESP32 &bull; FreeRTOS</span>",
+      "css": ".ds-chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 9999px; font-family: monospace; font-size: 12px; font-weight: 500; color: #cfcfcd; border: 1px solid rgba(239, 237, 232, 0.12); background: rgba(255, 255, 255, 0.04); transition: transform 0.2s, border-color 0.2s, color 0.2s; } .ds-chip:hover { transform: translateY(-2px); border-color: rgba(198, 244, 50, 0.4); color: #c6f432; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Bioluminescent Cybernetic Laboratory",
+    "overview": "This visual system lives at the precise nexus of raw hardware telemetry and ultra-refined web graphics. It repudiates sterile SaaS templates in favor of a moody, high-contrast digital proving ground where low-level microcontrollers (ESP32, FreeRTOS, Modbus) emit energetic bioluminescent lime and electric cyan pulses against a void of deep graphite and obsidian ink.",
+    "keyCharacteristics": [
+      "High-Contrast Bioluminescence: Deep obsidian #0a0a0b illuminated by #c6f432 lime and #00ADD8 cyan.",
+      "Physical-Digital Duality: Inter sans-serif headings paired with JetBrains Mono code diagnostics.",
+      "Tactile Spatial Depth: Three.js WebGL planetary orbits and 3D card tilt physics.",
+      "Seamless Motion Continuity: Lenis smooth scrolling, GSAP ScrollTrigger reveals, and elastic spring rebounds."
+    ],
+    "rules": [
+      {
+        "name": "The Phosphor Rarity Rule",
+        "body": "Primary lime (#c6f432) is treated as active electricity: reserved strictly for active vectors, status dots, and focus states, occupying <= 10% of any viewport.",
+        "section": "colors"
+      },
+      {
+        "name": "The Dual-Register Rule",
+        "body": "High-level concepts use proportional sans-serif; all technical metadata, pinouts, protocols, dates, and code preview tokens must strictly render in monospace.",
+        "section": "typography"
+      },
+      {
+        "name": "The Kinetic Tilt Rule",
+        "body": "Cards resting in the viewport maintain flat tonal contrast; on pointer approach, elements physically elevate with 3D cursor tilt and directional glare reflections.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do maintain the strict contrast between dark obsidian ink and neon lime highlights.",
+      "Do preserve 3D perspective transforms and real-time cursor physics across interactive components.",
+      "Do ensure prefers-reduced-motion is respected across all GSAP and Three.js hooks.",
+      "Do keep source code snippets syntax-highlighted with authentic IDE top bars and comment styling."
+    ],
+    "donts": [
+      "Don't use generic saturated blues or reds outside calibrated brand tones.",
+      "Don't enclose 3D interactive canvases in heavy opaque boxes or unnecessary card borders.",
+      "Don't mix proportional fonts into telemetry data or code tokens.",
+      "Don't overwhelm the viewport with simultaneous competing animations."
+    ]
+  }
+}
