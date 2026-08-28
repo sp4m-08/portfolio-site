@@ -7,7 +7,6 @@ import CustomCursor from "./components/CustomCursor";
 import CompanionAvatar from "./components/CompanionAvatar";
 import SpatialHUD from "./components/SpatialHUD";
 import CliTerminal from "./components/CliTerminal";
-import CircularIrisPortal from "./components/CircularIrisPortal";
 import Marquee from "./components/Marquee";
 import Hero from "./sections/Hero";
 import Projects from "./sections/Projects";
@@ -115,11 +114,9 @@ function App() {
           <Projects />
         </div>
 
-        {/* 02: Periodic Emergence (Experience) with Circular Iris Peeler Portal */}
+        {/* 02: Periodic Emergence (Experience) */}
         <div id="experience">
-          <CircularIrisPortal targetSector="02 // EXPERIENCE">
-            <Experience />
-          </CircularIrisPortal>
+          <Experience />
         </div>
 
         {/* 03: Patents & Inventions */}
