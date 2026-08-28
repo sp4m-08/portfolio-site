@@ -1,10 +1,11 @@
 import { useRef } from "react";
-import { ArrowUpRight, Send, Radio } from "lucide-react";
+import { ArrowUpRight, Send, Radio, Terminal } from "lucide-react";
 import SectionCounter from "../components/SectionCounter";
 import { useGsapReveal } from "../hooks/useGsapReveal";
 import { profile } from "../data/content";
 import Interactive3DCanvas from "../components/Interactive3DCanvas";
 import { useScrambleText } from "../hooks/useScrambleText";
+import CliTerminal from "../components/CliTerminal";
 
 const contactLinks = [
   {
@@ -80,25 +81,34 @@ export default function Contact() {
           </div>
         </div>
 
-        <div className="mt-16">
+        {/* --- Interactive CLI Terminal Playground --- */}
+        <CliTerminal />
+
+        {/* Direct Contact Links */}
+        <div className="mt-12">
+          <div className="flex items-center justify-between pb-3 border-b border-bone/10 font-mono text-xs text-graphite uppercase tracking-widest">
+            <span>DIRECT CHANNELS</span>
+            <span className="text-lime">ONE-CLICK CONNECT</span>
+          </div>
+
           {contactLinks.map((link) => (
             <a
               key={link.label}
               href={link.href}
               target={link.href.startsWith("http") ? "_blank" : undefined}
               rel={link.href.startsWith("http") ? "noreferrer" : undefined}
-              className="contact-row group flex items-center justify-between gap-6 border-t border-graphite/40 py-8 transition-colors hover:border-lime/60"
+              className="contact-row group flex items-center justify-between gap-6 border-t border-graphite/40 py-7 transition-colors hover:border-lime/60"
             >
               <div className="flex items-center gap-6">
                 <span className="w-16 font-mono text-[0.72rem] uppercase tracking-widest text-graphite sm:w-24">
                   {link.label}
                 </span>
-                <span className="text-xl text-bone transition-transform duration-300 group-hover:translate-x-2 sm:text-3xl font-sans">
+                <span className="text-xl text-bone transition-transform duration-300 group-hover:translate-x-2 sm:text-2xl font-sans">
                   {link.display}
                 </span>
               </div>
               <ArrowUpRight
-                size={24}
+                size={22}
                 strokeWidth={1.5}
                 className="shrink-0 text-graphite transition-all duration-300 group-hover:rotate-45 group-hover:text-lime"
               />
