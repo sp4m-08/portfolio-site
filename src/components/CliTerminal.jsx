@@ -18,7 +18,7 @@ export default function CliTerminal({ isOpen, onClose }) {
   const [history, setHistory] = useState([
     {
       type: "system",
-      text: "⚡ SAUNOK-OS v2.6.4 [ESP32-RTOS + Node Telemetry Engine]\nType 'help' or click shortcut chips below to query the system.\nPress 'Esc' or click 'X' to exit terminal.",
+      text: "Type 'help' or click shortcut chips below to query the system.\nPress 'Esc' or click 'X' to exit terminal.",
     },
   ]);
   const [historyIndex, setHistoryIndex] = useState(-1);
