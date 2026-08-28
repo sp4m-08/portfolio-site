@@ -72,8 +72,6 @@ export default function CliTerminal({ isOpen, onClose }) {
   • experience   - Review 4 industrial engineering internships
   • patents      - Display 2 Indian Patent Applications & Awards
   • contact      - Fetch direct communication endpoints
-  • whoami       - Inspect current session identity
-  • uname        - Display kernel & hardware build
   • sudo hire    - Trigger high-priority dispatch protocol
   • clear        - Reset console display
   • exit / close - Dismiss terminal modal`,
@@ -133,21 +131,6 @@ export default function CliTerminal({ isOpen, onClose }) {
   • GitHub  : ${profile.github}
   • LeetCode: ${profile.leetcode}
   • Phone   : ${profile.phoneDisplay} (${profile.location})`,
-        });
-        break;
-
-      case "whoami":
-        newHistory.push({
-          type: "output",
-          text: "guest_developer // telemetry_observer [UID: 1001, GID: 1001]",
-        });
-        break;
-
-      case "uname":
-      case "uname -a":
-        newHistory.push({
-          type: "output",
-          text: "Linux saunok-node 6.1.0-esp32 #1 SMP PREEMPT ECE-VIT x86_64 GNU/Linux",
         });
         break;
 
