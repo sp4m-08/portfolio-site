@@ -23,7 +23,7 @@ const STATIONS = [
   { id: "contact", label: "Contact", title: "GET IN TOUCH", icon: Send },
 ];
 
-export default function SpatialHUD({ lenis }) {
+export default function SpatialHUD({ lenis, onOpenCli }) {
   const [activeStation, setActiveStation] = useState(0);
   const [localTime, setLocalTime] = useState("");
 
@@ -117,11 +117,20 @@ export default function SpatialHUD({ lenis }) {
         </div>
 
         {/* Right Telemetry: Local Time & Location */}
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-3 sm:gap-4">
           <div className="hidden md:flex items-center gap-2 font-mono text-[0.72rem] text-graphite">
             <Clock size={12} className="text-lime/70" />
             <span>{localTime || "CHENNAI, IN"}</span>
           </div>
+
+          <button
+            onClick={onOpenCli}
+            className="flex items-center gap-1.5 px-3 py-1 rounded-full border border-bone/15 bg-bone/[0.04] hover:border-lime/50 hover:text-lime font-mono text-xs transition-colors"
+            title="Launch Terminal (Ctrl+K or `)"
+          >
+            <Terminal size={12} className="text-lime" />
+            <span>CLI</span>
+          </button>
 
           <button
             onClick={() => scrollToStation(STATIONS.length - 1)}

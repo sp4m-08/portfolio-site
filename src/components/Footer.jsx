@@ -1,9 +1,9 @@
-import { GitBranch, AtSign, FileText } from "lucide-react";
+import { GitBranch, AtSign, FileText, Terminal } from "lucide-react";
 import { profile } from "../data/content";
 
-export default function Footer() {
+export default function Footer({ onOpenCli }) {
   return (
-    <footer className="footer-void px-5 pt-12 pb-32 sm:px-8 sm:pb-36 border-t border-bone/10 bg-ink/90">
+    <footer className="footer-void px-5 pt-12 pb-32 sm:px-8 sm:pb-36 border-t border-bone/10 bg-ink/90 relative z-20">
       <div className="mx-auto max-w-6xl">
         <div className="flex flex-col items-start gap-6 sm:flex-row sm:items-center sm:justify-between">
           <div>
@@ -14,6 +14,21 @@ export default function Footer() {
               Full-Stack Engineer &amp; Embedded Systems Developer
             </p>
           </div>
+
+          {/* Center / Action: CLI Launcher Button */}
+          <button
+            onClick={onOpenCli}
+            className="flex items-center gap-2 font-mono text-xs text-lime bg-lime/[0.08] hover:bg-lime/[0.15] border border-lime/30 px-3.5 py-1.5 rounded-full transition-all duration-200 shadow-[0_0_15px_rgba(198,244,50,0.1)] group"
+            title="Launch Interactive Terminal (Press ~ or Ctrl+K)"
+          >
+            <Terminal size={13} className="text-lime animate-pulse" />
+            <span className="font-bold tracking-wider">LAUNCH CLI TERMINAL</span>
+            <span className="font-mono text-[0.65rem] text-graphite hidden md:inline group-hover:text-lime/80">
+              [Ctrl+K]
+            </span>
+          </button>
+
+          {/* Social Endpoints */}
           <div className="flex items-center gap-4">
             <a
               href={`mailto:${profile.email}`}

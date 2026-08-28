@@ -5,7 +5,6 @@ import { useGsapReveal } from "../hooks/useGsapReveal";
 import { profile } from "../data/content";
 import Interactive3DCanvas from "../components/Interactive3DCanvas";
 import { useScrambleText } from "../hooks/useScrambleText";
-import CliTerminal from "../components/CliTerminal";
 
 const contactLinks = [
   {
@@ -81,11 +80,8 @@ export default function Contact() {
           </div>
         </div>
 
-        {/* --- Interactive CLI Terminal Playground --- */}
-        <CliTerminal />
-
         {/* Direct Contact Links */}
-        <div className="mt-12">
+        <div className="mt-16">
           <div className="flex items-center justify-between pb-3 border-b border-bone/10 font-mono text-xs text-graphite uppercase tracking-widest">
             <span>DIRECT CHANNELS</span>
             <span className="text-lime">ONE-CLICK CONNECT</span>

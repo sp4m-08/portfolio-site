@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from "react";
-import { Terminal, CornerDownLeft, Sparkles, X, Minimize2, Maximize2, Check } from "lucide-react";
+import { Terminal, X, Minimize2, Maximize2, Check, Sparkles } from "lucide-react";
 import { profile, projects, experience, patents, skills } from "../data/content";
 
 const SUGGESTIONS = [
@@ -13,20 +13,39 @@ const SUGGESTIONS = [
   "clear",
 ];
 
-export default function CliTerminal() {
+export default function CliTerminal({ isOpen, onClose }) {
   const [input, setInput] = useState("");
   const [history, setHistory] = useState([
     {
       type: "system",
-      text: "⚡ SAUNOK-OS v2.6.4 [ESP32-RTOS + Node Engine]\nType 'help' or click shortcut chips below to query the system.",
+      text: "⚡ SAUNOK-OS v2.6.4 [ESP32-RTOS + Node Telemetry Engine]\nType 'help' or click shortcut chips below to query the system.\nPress 'Esc' or click 'X' to exit terminal.",
     },
   ]);
   const [historyIndex, setHistoryIndex] = useState(-1);
   const [commandHistory, setCommandHistory] = useState([]);
   const [copied, setCopied] = useState(false);
+  const [isMaximized, setIsMaximized] = useState(false);
 
   const bottomRef = useRef(null);
   const inputRef = useRef(null);
+
+  // Auto-focus input when opened
+  useEffect(() => {
+    if (isOpen) {
+      setTimeout(() => inputRef.current?.focus(), 100);
+    }
+  }, [isOpen]);
+
+  // Global hotkey ESC to close
+  useEffect(() => {
+    const handleKeyDownGlobal = (e) => {
+      if (e.key === "Escape" && isOpen) {
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDownGlobal);
+    return () => window.removeEventListener("keydown", handleKeyDownGlobal);
+  }, [isOpen, onClose]);
 
   // Auto-scroll on new output
   useEffect(() => {
@@ -38,7 +57,6 @@ export default function CliTerminal() {
     const cmd = rawCmd.toLowerCase();
     if (!cmd) return;
 
-    // Save to command history
     setCommandHistory((prev) => [...prev, rawCmd]);
     setHistoryIndex(-1);
 
@@ -57,7 +75,8 @@ export default function CliTerminal() {
   • whoami       - Inspect current session identity
   • uname        - Display kernel & hardware build
   • sudo hire    - Trigger high-priority dispatch protocol
-  • clear        - Reset console display`,
+  • clear        - Reset console display
+  • exit / close - Dismiss terminal modal`,
         });
         break;
 
@@ -70,7 +89,7 @@ export default function CliTerminal() {
           .join("\n\n");
         newHistory.push({
           type: "output",
-          text: `FEATURED REPOSITORIES (5 ACTIVE):\n\n${projList}\n\n👉 View interactive 3D galaxy above in #work.`,
+          text: `FEATURED REPOSITORIES (5 ACTIVE):\n\n${projList}`,
         });
         break;
 
@@ -91,7 +110,7 @@ export default function CliTerminal() {
           .join("\n");
         newHistory.push({
           type: "output",
-          text: `INDUSTRIAL INTERNSHIPS (4):\n\n${expList}\n\n👉 Scroll up to #experience to view the stacked cards deck.`,
+          text: `INDUSTRIAL INTERNSHIPS (4):\n\n${expList}`,
         });
         break;
 
@@ -138,10 +157,16 @@ export default function CliTerminal() {
           type: "output",
           highlight: true,
           text: `🚀 ACCESS GRANTED // DISPATCH PROTOCOL INITIALIZED!
-Redirecting transmission request to ${profile.email}...
-Ready for full-stack engineering, embedded IoT firmware, and distributed systems roles.`,
+Transmission request verified: ${profile.email}
+Available for full-stack engineering, embedded IoT firmware, and distributed systems roles worldwide.`,
         });
         break;
+
+      case "exit":
+      case "close":
+      case "quit":
+        onClose();
+        return;
 
       case "clear":
         setHistory([]);
@@ -185,98 +210,132 @@ Ready for full-stack engineering, embedded IoT firmware, and distributed systems
     }
   };
 
-  const handleCopyEmail = () => {
+  const handleCopyEmail = (e) => {
+    e.stopPropagation();
     navigator.clipboard.writeText(profile.email);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
 
+  if (!isOpen) return null;
+
   return (
-    <div className="w-full my-10 rounded-2xl border border-bone/15 bg-ink/95 backdrop-blur-2xl overflow-hidden shadow-[0_25px_60px_rgba(0,0,0,0.85)]">
-      {/* Terminal Title Bar */}
-      <div className="flex items-center justify-between px-4 py-3 border-b border-bone/10 bg-bone/[0.03]">
-        <div className="flex items-center gap-2">
-          <span className="h-3 w-3 rounded-full bg-[#ff5f56]/80 border border-[#e0443e]" />
-          <span className="h-3 w-3 rounded-full bg-[#ffbd2e]/80 border border-[#dea123]" />
-          <span className="h-3 w-3 rounded-full bg-[#27c93f]/80 border border-[#1aab29]" />
-          <span className="ml-2 font-mono text-[0.72rem] text-graphite flex items-center gap-1.5">
-            <Terminal size={13} className="text-lime" />
-            <span>saunok-cli@node-01:~</span>
-          </span>
-        </div>
-
-        <button
-          onClick={handleCopyEmail}
-          className="font-mono text-[0.68rem] text-graphite hover:text-lime transition-colors flex items-center gap-1 bg-bone/[0.04] px-2.5 py-1 rounded-md border border-bone/10"
-          title="Copy Email Address"
-        >
-          {copied ? (
-            <>
-              <Check size={11} className="text-lime" />
-              <span className="text-lime">COPIED</span>
-            </>
-          ) : (
-            <span>COPY EMAIL</span>
-          )}
-        </button>
-      </div>
-
-      {/* Terminal Output Area */}
+    <div
+      className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6 bg-black/80 backdrop-blur-md transition-all duration-300 animate-fadeIn"
+      onClick={onClose}
+    >
       <div
-        className="p-5 font-mono text-xs sm:text-sm leading-relaxed max-h-[340px] overflow-y-auto space-y-3 cursor-text select-text"
-        onClick={() => inputRef.current?.focus()}
+        className={`w-full ${
+          isMaximized ? "max-w-6xl h-[85vh]" : "max-w-3xl h-[520px]"
+        } rounded-2xl border border-bone/20 bg-ink/95 backdrop-blur-2xl overflow-hidden shadow-[0_30px_90px_rgba(0,0,0,0.9)] flex flex-col transition-all duration-300`}
+        onClick={(e) => e.stopPropagation()}
       >
-        {history.map((item, idx) => (
-          <div key={idx} className="whitespace-pre-wrap">
-            {item.type === "input" && (
-              <span className="text-lime font-bold">{item.text}</span>
-            )}
-            {item.type === "system" && (
-              <span className="text-graphite">{item.text}</span>
-            )}
-            {item.type === "output" && (
-              <span className={item.highlight ? "text-lime font-bold" : "text-bone/90"}>
-                {item.text}
-              </span>
-            )}
-            {item.type === "error" && (
-              <span className="text-red-400 font-medium">{item.text}</span>
-            )}
+        {/* Terminal Title Bar */}
+        <div className="flex items-center justify-between px-4 py-3 border-b border-bone/10 bg-bone/[0.04] select-none">
+          <div className="flex items-center gap-2">
+            <button
+              onClick={onClose}
+              className="h-3 w-3 rounded-full bg-[#ff5f56] hover:opacity-80 transition-opacity flex items-center justify-center group"
+              title="Close (Esc)"
+            >
+              <X size={8} className="text-black opacity-0 group-hover:opacity-100" />
+            </button>
+            <button
+              onClick={() => setIsMaximized(!isMaximized)}
+              className="h-3 w-3 rounded-full bg-[#ffbd2e] hover:opacity-80 transition-opacity"
+              title="Minimize/Expand"
+            />
+            <button
+              onClick={() => setIsMaximized(!isMaximized)}
+              className="h-3 w-3 rounded-full bg-[#27c93f] hover:opacity-80 transition-opacity"
+              title="Maximize"
+            />
+
+            <span className="ml-3 font-mono text-xs text-bone/90 flex items-center gap-1.5 font-bold">
+              <Terminal size={14} className="text-lime" />
+              <span>saunok-terminal@cloud-node-01:~</span>
+            </span>
           </div>
-        ))}
 
-        {/* Live Input Line */}
-        <div className="flex items-center gap-2 pt-1 text-bone">
-          <span className="text-lime font-bold shrink-0">guest@saunok:~$</span>
-          <input
-            ref={inputRef}
-            type="text"
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyDown={handleKeyDown}
-            className="flex-1 bg-transparent text-bone font-mono text-xs sm:text-sm outline-none border-none caret-lime p-0 focus:ring-0"
-            placeholder="type 'help' or click shortcut chips below..."
-            autoComplete="off"
-            spellCheck="false"
-          />
+          <div className="flex items-center gap-3">
+            <button
+              onClick={handleCopyEmail}
+              className="font-mono text-[0.68rem] text-graphite hover:text-lime transition-colors flex items-center gap-1 bg-bone/[0.04] px-2.5 py-1 rounded-md border border-bone/10"
+              title="Copy Email Address"
+            >
+              {copied ? (
+                <>
+                  <Check size={11} className="text-lime" />
+                  <span className="text-lime font-bold">COPIED</span>
+                </>
+              ) : (
+                <span>COPY EMAIL</span>
+              )}
+            </button>
+
+            <span className="font-mono text-[0.68rem] text-graphite hidden sm:inline">
+              [ESC to close]
+            </span>
+          </div>
         </div>
-        <div ref={bottomRef} />
-      </div>
 
-      {/* Clickable Quick Command Chips Bar */}
-      <div className="px-4 py-3 border-t border-bone/10 bg-bone/[0.02] flex flex-wrap items-center gap-2">
-        <span className="font-mono text-[0.65rem] text-graphite uppercase tracking-wider mr-1">
-          SUGGESTIONS:
-        </span>
-        {SUGGESTIONS.map((cmd) => (
-          <button
-            key={cmd}
-            onClick={() => executeCommand(cmd)}
-            className="font-mono text-[0.7rem] px-2.5 py-1 rounded-md border border-bone/10 bg-bone/[0.04] text-bone/80 hover:text-lime hover:border-lime/40 hover:bg-lime/[0.06] transition-colors"
-          >
-            {cmd}
-          </button>
-        ))}
+        {/* Terminal Scrollable Output Area */}
+        <div
+          className="flex-1 p-5 font-mono text-xs sm:text-sm leading-relaxed overflow-y-auto space-y-3 cursor-text select-text"
+          onClick={() => inputRef.current?.focus()}
+        >
+          {history.map((item, idx) => (
+            <div key={idx} className="whitespace-pre-wrap">
+              {item.type === "input" && (
+                <span className="text-lime font-bold">{item.text}</span>
+              )}
+              {item.type === "system" && (
+                <span className="text-graphite">{item.text}</span>
+              )}
+              {item.type === "output" && (
+                <span className={item.highlight ? "text-lime font-bold" : "text-bone/90"}>
+                  {item.text}
+                </span>
+              )}
+              {item.type === "error" && (
+                <span className="text-red-400 font-medium">{item.text}</span>
+              )}
+            </div>
+          ))}
+
+          {/* Live Input Line */}
+          <div className="flex items-center gap-2 pt-1 text-bone">
+            <span className="text-lime font-bold shrink-0">guest@saunok:~$</span>
+            <input
+              ref={inputRef}
+              type="text"
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyDown={handleKeyDown}
+              className="flex-1 bg-transparent text-bone font-mono text-xs sm:text-sm outline-none border-none caret-lime p-0 focus:ring-0"
+              placeholder="type 'help' or click command chips below..."
+              autoComplete="off"
+              spellCheck="false"
+            />
+          </div>
+          <div ref={bottomRef} />
+        </div>
+
+        {/* Clickable Quick Command Chips Bar */}
+        <div className="px-4 py-3 border-t border-bone/10 bg-bone/[0.02] flex flex-wrap items-center gap-2">
+          <span className="font-mono text-[0.65rem] text-graphite uppercase tracking-wider mr-1">
+            QUICK RUN:
+          </span>
+          {SUGGESTIONS.map((cmd) => (
+            <button
+              key={cmd}
+              onClick={() => executeCommand(cmd)}
+              className="font-mono text-[0.7rem] px-2.5 py-1 rounded-md border border-bone/10 bg-bone/[0.04] text-bone/80 hover:text-lime hover:border-lime/40 hover:bg-lime/[0.06] transition-colors"
+            >
+              {cmd}
+            </button>
+          ))}
+        </div>
       </div>
     </div>
   );
