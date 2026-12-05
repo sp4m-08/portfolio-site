@@ -6,12 +6,6 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 
 gsap.registerPlugin(ScrollTrigger);
 
-// Scroll-driven rotating product slider: one big top-down disc sits half below
-// the bottom edge and a ring of curved names arcs over it. The stage sticks
-// while the page scrolls, and scroll scrubs one continuous position: the vinyl
-// disc turns and morphs into the next, the sleeve colour blends between slides,
-// the marker dot slides round the ring, and the copy trades places.
-
 /** Clamps into lo..hi. */
 function clamp(v, lo, hi) {
   return v < lo ? lo : v > hi ? hi : v;
@@ -42,7 +36,7 @@ function lerpAt(values, p) {
   return values[i] + (values[j] - values[i]) * (p - i);
 }
 
-/** Opacity of disc/layer i at position p: lower stays solid, next fades over it. */
+/** Opacity of center label i at position p: smoothly crossfades across neighbours. */
 function photoOpacity(i, p) {
   const base = Math.floor(p);
   return i === base ? 1 : i === base + 1 ? p - base : 0;
@@ -51,6 +45,11 @@ function photoOpacity(i, p) {
 /** Scroll offset that rests on slide i. */
 function scrollFor(i, n, start, end) {
   return n > 1 ? start + ((end - start) * i) / (n - 1) : start;
+}
+
+/** Signed shortest angular difference in degrees (-180..+180). */
+function shortestAngleDelta(nextRad, prevRad) {
+  return (Math.atan2(Math.sin(nextRad - prevRad), Math.cos(nextRad - prevRad)) * 180) / Math.PI;
 }
 
 const R_TEXT = 92.8;
@@ -81,7 +80,7 @@ const TRACK_BAND_RADII = [88.4, 76.2, 61.5, 44.6];
 
 const CSS =
   ".rfs-track{position:relative;width:100%}" +
-  ".rfs-root{position:sticky;top:0;width:100%;overflow:hidden;container-type:size;color:#fff;outline:none;user-select:none;touch-action:pan-y}" +
+  ".rfs-root{position:sticky;top:0;width:100%;overflow:hidden;container-type:size;color:#fff;outline:none;user-select:none;touch-action:pan-y;transition:background-color .08s linear}" +
   ".rfs-root:focus-visible{box-shadow:inset 0 0 0 2px #fff}" +
   ".rfs-stage{position:absolute;inset:0;--u:min(1cqw,1.7cqh)}" +
   "@container (max-width:640px){.rfs-stage{--u:min(1.25cqw,1.2cqh)}.rfs-stage .rfs-wheel{top:79%}.rfs-stage .rfs-copy{top:max(80px,calc(var(--u) * 10));width:min(92%,440px)}}" +
@@ -96,13 +95,15 @@ const CSS =
   ".rfs-points{margin:calc(var(--u) * .55) auto 0;padding:0;list-style:none;display:flex;flex-wrap:wrap;justify-content:center;gap:6px;max-width:72ch}" +
   ".rfs-point{font-family:var(--font-mono,monospace);font-size:max(10px,calc(var(--u) * .72));line-height:1.25;padding:3px 9px;border-radius:9999px;background:rgba(0,0,0,.24);border:1px solid rgba(255,255,255,.2);color:rgba(255,255,255,.94)}" +
   ".rfs-wheel{position:absolute;left:50%;top:calc(100% + var(--u) * .5);width:0;height:0}" +
-  ".rfs-ring{position:absolute;left:calc(var(--u) * -42);top:calc(var(--u) * -42);width:calc(var(--u) * 84);height:calc(var(--u) * 84);overflow:visible}" +
-  ".rfs-ring text{fill:#fff;font-family:var(--font-mono,monospace);font-size:3.5px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;cursor:pointer}" +
+  ".rfs-ring{position:absolute;left:calc(var(--u) * -42);top:calc(var(--u) * -42);width:calc(var(--u) * 84);height:calc(var(--u) * 84);overflow:visible;pointer-events:none}" +
+  ".rfs-ring text{fill:#fff;font-family:var(--font-mono,monospace);font-size:3.5px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;cursor:pointer;pointer-events:auto}" +
   ".rfs-ring text:focus-visible{outline:none;text-decoration:underline}" +
   ".rfs-dot{transform-box:view-box;transform-origin:0 0}" +
   ".rfs-cake{position:absolute;left:calc(var(--u) * -30);top:calc(var(--u) * -30);width:calc(var(--u) * 60);height:calc(var(--u) * 60);border-radius:50%;" +
-  "box-shadow:0 calc(var(--u) * -.6) calc(var(--u) * 3.5) rgba(0,0,0,.48),0 0 0 1px rgba(255,255,255,.12);will-change:transform}" +
-  ".rfs-cake-layer{position:absolute;inset:0;width:100%;height:100%;max-width:none;border-radius:50%;overflow:hidden}" +
+  "box-shadow:0 calc(var(--u) * -.6) calc(var(--u) * 3.5) rgba(0,0,0,.48),0 0 0 1px rgba(255,255,255,.14);will-change:transform;cursor:grab;touch-action:pan-y;pointer-events:auto}" +
+  ".rfs-cake.is-dragging{cursor:grabbing}" +
+  ".rfs-cake-base{position:absolute;inset:0;width:100%;height:100%;border-radius:50%;pointer-events:none}" +
+  ".rfs-cake-layer{position:absolute;inset:0;width:100%;height:100%;max-width:none;border-radius:50%;overflow:hidden;pointer-events:none}" +
   ".rfs-cake-layer>img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}" +
   ".rfs-decor{position:absolute;top:calc(var(--u) * -4);width:calc(var(--u) * 21);height:calc(var(--u) * 21);max-width:none;object-fit:contain;pointer-events:none;will-change:opacity,transform}" +
   ".rfs-decor[data-side=l]{left:calc(var(--u) * -4)}" +
@@ -115,6 +116,8 @@ const CSS =
   ".rfs-nav:focus-visible{outline:2px solid #fff;outline-offset:2px}" +
   ".rfs-nav[data-dir=prev]{left:max(16px,calc(var(--u) * 2.4))}" +
   ".rfs-nav[data-dir=next]{right:max(16px,calc(var(--u) * 2.4))}" +
+  ".rfs-hint{position:absolute;bottom:max(16px,calc(var(--u) * 1.6));left:50%;transform:translateX(-50%);font-family:var(--font-mono,monospace);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.72);pointer-events:none;white-space:nowrap}" +
+  "@container (max-width:640px){.rfs-hint{display:none}}" +
   ".rfs-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}";
 
 function Chevron({ flip }) {
@@ -138,15 +141,97 @@ function Chevron({ flip }) {
   );
 }
 
-/** Tactile LP vinyl music disc with micro-grooves, specular reflection, and custom record label. */
-function VinylDisc({ slide, index, uid }) {
+/** Shared grooved vinyl platter rendered once so 60fps continuous rotation stays GPU-lightweight. */
+function VinylPlatterBase({ uid }) {
+  const rimId = `${uid}-rim`;
+  const sheenId = `${uid}-sheen`;
+
+  return (
+    <svg
+      viewBox="-100 -100 200 200"
+      width="100%"
+      height="100%"
+      aria-hidden="true"
+      className="rfs-cake-base"
+    >
+      <defs>
+        <radialGradient id={rimId} cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="#1A1D24" />
+          <stop offset="55%" stopColor="#0D0E12" />
+          <stop offset="94%" stopColor="#171920" />
+          <stop offset="98.5%" stopColor="#262934" />
+          <stop offset="100%" stopColor="#090A0D" />
+        </radialGradient>
+
+        <linearGradient id={sheenId} x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="rgba(255,255,255,0.24)" />
+          <stop offset="35%" stopColor="rgba(255,255,255,0.04)" />
+          <stop offset="50%" stopColor="rgba(255,255,255,0)" />
+          <stop offset="68%" stopColor="rgba(255,255,255,0.06)" />
+          <stop offset="100%" stopColor="rgba(255,255,255,0.2)" />
+        </linearGradient>
+      </defs>
+
+      <circle r="99" fill={`url(#${rimId})`} />
+
+      {/* Conical turntable sheen wedges that visibly sweep as the disc spins */}
+      <path
+        d="M 0,0 L -38,-91 A 98.5,98.5 0 0 1 36,-92 Z"
+        fill="rgba(255,255,255,0.09)"
+      />
+      <path
+        d="M 0,0 L 38,91 A 98.5,98.5 0 0 1 -36,92 Z"
+        fill="rgba(255,255,255,0.07)"
+      />
+      <path
+        d="M 0,0 L -93,-34 A 98.5,98.5 0 0 1 -74,-65 Z"
+        fill="rgba(255,255,255,0.05)"
+      />
+      <path
+        d="M 0,0 L 93,34 A 98.5,98.5 0 0 1 74,65 Z"
+        fill="rgba(255,255,255,0.05)"
+      />
+      <circle r="97.5" fill={`url(#${sheenId})`} opacity="0.6" />
+
+      <circle
+        r="98.2"
+        fill="none"
+        stroke="rgba(255,255,255,0.22)"
+        strokeWidth="0.45"
+      />
+
+      {GROOVE_RADII.map((r) => (
+        <circle
+          key={r}
+          r={r}
+          fill="none"
+          stroke={
+            TRACK_BAND_RADII.includes(r)
+              ? "rgba(255,255,255,0.17)"
+              : "rgba(255,255,255,0.07)"
+          }
+          strokeWidth={TRACK_BAND_RADII.includes(r) ? "0.42" : "0.22"}
+        />
+      ))}
+
+      <circle
+        r="40.5"
+        fill="none"
+        stroke="rgba(255,255,255,0.2)"
+        strokeWidth="0.3"
+        strokeDasharray="18 6 42 5"
+      />
+    </svg>
+  );
+}
+
+/** Per-track center paper record label that crossfades smoothly over the spinning LP platter. */
+function VinylCenterLabel({ slide, index, uid }) {
   const accent = slide.labelColor || "#1D4ED8";
   const trackTag = slide.trackNo || String(index + 1).padStart(2, "0");
   const labelTitle = (slide.labelTitle || slide.name || "").toUpperCase();
   const labelSub = (slide.period || "33 RPM").toUpperCase();
-  const sheenId = `${uid}-sheen-${index}`;
   const labelGradId = `${uid}-label-${index}`;
-  const rimId = `${uid}-rim-${index}`;
   const upperArcId = `${uid}-uarc-${index}`;
   const lowerArcId = `${uid}-larc-${index}`;
 
@@ -160,87 +245,14 @@ function VinylDisc({ slide, index, uid }) {
       style={{ display: "block" }}
     >
       <defs>
-        <radialGradient id={rimId} cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="#1A1D24" />
-          <stop offset="55%" stopColor="#0D0E12" />
-          <stop offset="94%" stopColor="#171920" />
-          <stop offset="98.5%" stopColor="#262934" />
-          <stop offset="100%" stopColor="#090A0D" />
-        </radialGradient>
-
-        <linearGradient id={sheenId} x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="rgba(255,255,255,0.22)" />
-          <stop offset="35%" stopColor="rgba(255,255,255,0.03)" />
-          <stop offset="50%" stopColor="rgba(255,255,255,0)" />
-          <stop offset="68%" stopColor="rgba(255,255,255,0.05)" />
-          <stop offset="100%" stopColor="rgba(255,255,255,0.18)" />
-        </linearGradient>
-
         <radialGradient id={labelGradId} cx="42%" cy="34%" r="65%">
           <stop offset="0%" stopColor={accent} />
           <stop offset="100%" stopColor="#0F172A" />
         </radialGradient>
-
-        {/* Upper arc path for curved label stamping visible above viewport bottom */}
         <path id={upperArcId} d="M -27,0 A 27,27 0 1 1 27,0" fill="none" />
         <path id={lowerArcId} d="M -28,4 A 28,28 0 0 0 28,4" fill="none" />
       </defs>
 
-      {/* Main black vinyl pressing */}
-      <circle r="99" fill={`url(#${rimId})`} />
-
-      {/* Conical vinyl light-reflection wedges */}
-      <path
-        d="M 0,0 L -38,-91 A 98.5,98.5 0 0 1 36,-92 Z"
-        fill="rgba(255,255,255,0.085)"
-      />
-      <path
-        d="M 0,0 L 38,91 A 98.5,98.5 0 0 1 -36,92 Z"
-        fill="rgba(255,255,255,0.065)"
-      />
-      <path
-        d="M 0,0 L -93,-34 A 98.5,98.5 0 0 1 -74,-65 Z"
-        fill="rgba(255,255,255,0.045)"
-      />
-      <path
-        d="M 0,0 L 93,34 A 98.5,98.5 0 0 1 74,65 Z"
-        fill="rgba(255,255,255,0.045)"
-      />
-      <circle r="97.5" fill={`url(#${sheenId})`} opacity="0.55" />
-
-      {/* Outer lead-in lip */}
-      <circle
-        r="98.2"
-        fill="none"
-        stroke="rgba(255,255,255,0.2)"
-        strokeWidth="0.45"
-      />
-
-      {/* Pressed micro-grooves */}
-      {GROOVE_RADII.map((r) => (
-        <circle
-          key={r}
-          r={r}
-          fill="none"
-          stroke={
-            TRACK_BAND_RADII.includes(r)
-              ? "rgba(255,255,255,0.16)"
-              : "rgba(255,255,255,0.065)"
-          }
-          strokeWidth={TRACK_BAND_RADII.includes(r) ? "0.42" : "0.22"}
-        />
-      ))}
-
-      {/* Dead-wax run-out groove */}
-      <circle
-        r="40.5"
-        fill="none"
-        stroke="rgba(255,255,255,0.18)"
-        strokeWidth="0.3"
-        strokeDasharray="18 6 42 5"
-      />
-
-      {/* Colored paper record label */}
       <circle r="38" fill={`url(#${labelGradId})`} />
       <circle
         r="37.4"
@@ -255,7 +267,6 @@ function VinylDisc({ slide, index, uid }) {
         strokeWidth="0.3"
       />
 
-      {/* Record label typography (top arc sits above bottom viewport lip on desktop) */}
       <text
         fill="rgba(255,255,255,0.92)"
         fontSize="4.1"
@@ -295,7 +306,6 @@ function VinylDisc({ slide, index, uid }) {
         </textPath>
       </text>
 
-      {/* Center metallic collar and spindle cutout */}
       <circle
         r="7.4"
         fill="#E2E8F0"
@@ -309,8 +319,8 @@ function VinylDisc({ slide, index, uid }) {
 
 export default function RotatingFlavorSlider({
   slides,
-  turn = 90,
-  scrollPerSlide = 0.85,
+  turn = 95,
+  scrollPerSlide = 0.8,
   height = "100svh",
   className,
   ariaLabel = "Experience timeline",
@@ -319,6 +329,7 @@ export default function RotatingFlavorSlider({
 }) {
   const n = slides.length;
   const [active, setActive] = React.useState(0);
+  const [isDragging, setIsDragging] = React.useState(false);
   const id = React.useId().replace(/:/g, "");
   const angles = React.useMemo(() => ringAngles(n), [n]);
 
@@ -335,6 +346,15 @@ export default function RotatingFlavorSlider({
   const last = React.useRef(0);
   const changed = React.useRef(onChange);
 
+  // Unified continuous turntable & scroll state
+  const posRef = React.useRef(0);
+  const targetPosRef = React.useRef(0);
+  const idleSpinRef = React.useRef(0);
+  const manualSpinRef = React.useRef(0);
+  const draggingRef = React.useRef(false);
+  const dragLockUntilRef = React.useRef(0);
+  const dragStateRef = React.useRef(null);
+
   React.useEffect(() => {
     changed.current = onChange;
   }, [onChange]);
@@ -347,25 +367,51 @@ export default function RotatingFlavorSlider({
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
     reduced.current = mq.matches;
 
-    const apply = (p) => {
+    let isVisible = true;
+    const io =
+      typeof IntersectionObserver !== "undefined"
+        ? new IntersectionObserver(
+            (entries) => {
+              isVisible = entries.some((e) => e.isIntersecting);
+            },
+            { rootMargin: "160px" }
+          )
+        : null;
+    if (io && track.current) io.observe(track.current);
+
+    let lastRenderedPos = -999;
+    let lastRenderedAngle = -999;
+
+    const applyVisuals = (p, platterAngle) => {
       const still = reduced.current;
-      const base = clamp(Math.floor(p), 0, n - 1);
-      if (root.current) {
-        root.current.style.backgroundColor = mixers[base](p - base);
-      }
+      const clampedP = clamp(p, 0, Math.max(0, n - 1));
+      const posMoved = Math.abs(clampedP - lastRenderedPos) > 1e-4;
+
       if (cake.current) {
-        cake.current.style.transform =
-          "rotate(" + (still ? 0 : p * turn) + "deg)";
+        const finalAngle = still ? 0 : platterAngle;
+        if (Math.abs(finalAngle - lastRenderedAngle) > 0.005) {
+          cake.current.style.transform = `rotate(${finalAngle.toFixed(3)}deg)`;
+          lastRenderedAngle = finalAngle;
+        }
+      }
+
+      if (!posMoved) return;
+      lastRenderedPos = clampedP;
+
+      const base = clamp(Math.floor(clampedP), 0, n - 1);
+      if (root.current) {
+        root.current.style.backgroundColor = mixers[base](clampedP - base);
       }
       if (dot.current) {
-        dot.current.style.transform = "rotate(" + lerpAt(angles, p) + "deg)";
+        dot.current.style.transform = `rotate(${lerpAt(angles, clampedP).toFixed(3)}deg)`;
       }
+
       for (let i = 0; i < n; i++) {
-        const d = p - i;
+        const d = clampedP - i;
         const near = Math.max(0, 1 - Math.abs(d));
         const ph = photos.current[i];
         if (ph) {
-          const op = photoOpacity(i, p);
+          const op = photoOpacity(i, clampedP);
           ph.style.opacity = String(op);
           ph.style.visibility = op > 0.002 ? "visible" : "hidden";
         }
@@ -374,7 +420,7 @@ export default function RotatingFlavorSlider({
           tx.style.opacity = String(Math.max(0, 1 - Math.abs(d) * 1.6));
           tx.style.transform = still
             ? "none"
-            : "translateY(calc(var(--u) * " + (-d * 1.6).toFixed(3) + "))";
+            : `translateY(calc(var(--u) * ${(-d * 1.6).toFixed(3)}))`;
           tx.style.visibility = Math.abs(d) < 0.7 ? "visible" : "hidden";
         }
         const nm = names.current[i];
@@ -386,36 +432,21 @@ export default function RotatingFlavorSlider({
           l.style.opacity = String(1 - a);
           l.style.transform = still
             ? "none"
-            : "translate(calc(var(--u) * " +
-              -5 * a +
-              "),calc(var(--u) * " +
-              -5 * a +
-              ")) rotate(" +
-              -28 * t +
-              "deg) scale(" +
-              (1 - 0.2 * a) +
-              ")";
+            : `translate(calc(var(--u) * ${-5 * a}),calc(var(--u) * ${-5 * a})) rotate(${-28 * t}deg) scale(${1 - 0.2 * a})`;
         }
         if (r) {
           r.style.opacity = String(1 - a);
           r.style.transform = still
             ? "none"
-            : "translate(calc(var(--u) * " +
-              5 * a +
-              "),calc(var(--u) * " +
-              -5 * a +
-              ")) rotate(" +
-              28 * t +
-              "deg) scale(" +
-              (1 - 0.2 * a) +
-              ")";
+            : `translate(calc(var(--u) * ${5 * a}),calc(var(--u) * ${-5 * a})) rotate(${28 * t}deg) scale(${1 - 0.2 * a})`;
         }
       }
-      const now = Math.round(p);
-      if (now !== last.current) {
-        last.current = now;
-        setActive(now);
-        changed.current?.(now);
+
+      const nowIdx = Math.round(clampedP);
+      if (nowIdx !== last.current) {
+        last.current = nowIdx;
+        setActive(nowIdx);
+        changed.current?.(nowIdx);
       }
     };
 
@@ -423,28 +454,70 @@ export default function RotatingFlavorSlider({
       trigger: track.current,
       start: "top top",
       end: "bottom bottom",
-      snap:
-        reduced.current || n < 2
-          ? undefined
-          : {
-              snapTo: 1 / (n - 1),
-              duration: { min: 0.25, max: 0.7 },
-              delay: 0.08,
-              ease: "power2.inOut",
-            },
-      onUpdate: (self) => apply(positionAt(self.progress, n)),
-      onRefresh: (self) => apply(positionAt(self.progress, n)),
+      onUpdate: (self) => {
+        if (draggingRef.current) return;
+        const p = positionAt(self.progress, n);
+        if (performance.now() < dragLockUntilRef.current) {
+          if (Math.abs(p - targetPosRef.current) < 0.08) {
+            dragLockUntilRef.current = 0;
+          } else {
+            return;
+          }
+        }
+        targetPosRef.current = p;
+      },
+      onRefresh: (self) => {
+        if (draggingRef.current) return;
+        const p = positionAt(self.progress, n);
+        targetPosRef.current = p;
+        posRef.current = p;
+      },
     });
     trigger.current = st;
-    apply(positionAt(st.progress, n));
+    const initialP = positionAt(st.progress, n);
+    targetPosRef.current = initialP;
+    posRef.current = initialP;
+
+    let lastTime = performance.now();
+    const tick = () => {
+      const nowTime = performance.now();
+      const dt = Math.min(0.05, (nowTime - lastTime) / 1000);
+      lastTime = nowTime;
+
+      if (!isVisible) return;
+
+      const still = reduced.current;
+      const easeFactor = still || draggingRef.current ? 1 : 1 - Math.pow(1 - 0.14, dt * 60);
+      posRef.current += (targetPosRef.current - posRef.current) * easeFactor;
+      if (Math.abs(targetPosRef.current - posRef.current) < 0.0004) {
+        posRef.current = targetPosRef.current;
+      }
+
+      // Gentle analog turntable spin while idle & visible (pauses smoothly during cursor grab)
+      if (!still && !draggingRef.current) {
+        idleSpinRef.current += dt * 14;
+      }
+
+      const totalAngle =
+        idleSpinRef.current + posRef.current * turn + manualSpinRef.current;
+      applyVisuals(posRef.current, totalAngle);
+    };
+
+    applyVisuals(posRef.current, posRef.current * turn);
+    gsap.ticker.add(tick);
 
     const onMq = () => {
       reduced.current = mq.matches;
-      apply(positionAt(st.progress, n));
+      lastRenderedPos = -999;
+      lastRenderedAngle = -999;
+      applyVisuals(posRef.current, posRef.current * turn);
     };
     mq.addEventListener("change", onMq);
+
     return () => {
       mq.removeEventListener("change", onMq);
+      gsap.ticker.remove(tick);
+      io?.disconnect();
       st.kill();
       trigger.current = null;
     };
@@ -454,10 +527,111 @@ export default function RotatingFlavorSlider({
     const st = trigger.current;
     if (!st) return;
     const to = clamp(i, 0, n - 1);
+    dragLockUntilRef.current = performance.now() + 650;
+    targetPosRef.current = to;
     window.scrollTo({
       top: scrollFor(to, n, st.start, st.end),
       behavior: reduced.current ? "auto" : "smooth",
     });
+  };
+
+  // Smooth circular + horizontal cursor grab directly on the vinyl disc
+  const handleDiscPointerDown = (e) => {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    const disc = cake.current;
+    if (!disc) return;
+
+    const rect = disc.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    const startAngle = Math.atan2(e.clientY - cy, e.clientX - cx);
+
+    dragStateRef.current = {
+      pointerId: e.pointerId,
+      pointerType: e.pointerType,
+      cx,
+      cy,
+      lastX: e.clientX,
+      lastY: e.clientY,
+      lastAngle: startAngle,
+      lastTime: performance.now(),
+      velDegPerSec: 0,
+      captured: e.pointerType === "mouse",
+      moved: false,
+    };
+
+    if (e.pointerType === "mouse") {
+      disc.setPointerCapture(e.pointerId);
+      draggingRef.current = true;
+      setIsDragging(true);
+    }
+  };
+
+  const handleDiscPointerMove = (e) => {
+    const ds = dragStateRef.current;
+    const disc = cake.current;
+    if (!ds || ds.pointerId !== e.pointerId || !disc) return;
+
+    const dx = e.clientX - ds.lastX;
+    const dy = e.clientY - ds.lastY;
+
+    // On touch devices, only take over when drag is predominantly horizontal/arc so vertical scroll never locks
+    if (!ds.captured) {
+      if (Math.hypot(dx, dy) < 8) return;
+      if (Math.abs(dy) > Math.abs(dx) * 1.15) {
+        dragStateRef.current = null;
+        return;
+      }
+      ds.captured = true;
+      draggingRef.current = true;
+      setIsDragging(true);
+      disc.setPointerCapture(e.pointerId);
+    }
+
+    const nowAngle = Math.atan2(e.clientY - ds.cy, e.clientX - ds.cx);
+    let deltaDeg = shortestAngleDelta(nowAngle, ds.lastAngle);
+
+    // Fallback linear sensitivity near dead center so dragging near spindle still turns smoothly
+    const distFromCenter = Math.hypot(e.clientX - ds.cx, e.clientY - ds.cy);
+    if (distFromCenter < disc.clientWidth * 0.14) {
+      deltaDeg = dx * 0.45;
+    }
+
+    const nowTime = performance.now();
+    const dtSec = Math.max(0.004, (nowTime - ds.lastTime) / 1000);
+    ds.velDegPerSec = ds.velDegPerSec * 0.5 + (deltaDeg / dtSec) * 0.5;
+    ds.lastAngle = nowAngle;
+    ds.lastX = e.clientX;
+    ds.lastY = e.clientY;
+    ds.lastTime = nowTime;
+    ds.moved = true;
+
+    const rawNext = targetPosRef.current + deltaDeg / Math.max(20, turn);
+    if (rawNext >= 0 && rawNext <= n - 1) {
+      targetPosRef.current = rawNext;
+      posRef.current = rawNext;
+    } else {
+      // Allow free manual platter spin even past ends with subtle elastic progress
+      targetPosRef.current = clamp(rawNext, 0, n - 1);
+      posRef.current = targetPosRef.current;
+      manualSpinRef.current += deltaDeg * 0.65;
+    }
+  };
+
+  const handleDiscPointerUp = (e) => {
+    const ds = dragStateRef.current;
+    if (!ds || ds.pointerId !== e.pointerId) return;
+    dragStateRef.current = null;
+
+    if (!ds.captured) return;
+    draggingRef.current = false;
+    setIsDragging(false);
+
+    if (ds.moved && trigger.current) {
+      const momentumSlides = clamp((ds.velDegPerSec * 0.18) / Math.max(20, turn), -1.4, 1.4);
+      const nextTrack = clamp(Math.round(targetPosRef.current + momentumSlides), 0, n - 1);
+      go(nextTrack);
+    }
   };
 
   const onKey = (e) => {
@@ -564,7 +738,22 @@ export default function RotatingFlavorSlider({
           </div>
 
           <div className="rfs-wheel">
-            <div ref={cake} className="rfs-cake">
+            <div
+              ref={cake}
+              className={"rfs-cake" + (isDragging ? " is-dragging" : "")}
+              role="slider"
+              aria-label="Turn vinyl record to browse experience tracks"
+              aria-valuemin={1}
+              aria-valuemax={n}
+              aria-valuenow={active + 1}
+              aria-valuetext={`${slide.title} at ${slide.company || ""}`}
+              title="Drag to spin vinyl"
+              onPointerDown={handleDiscPointerDown}
+              onPointerMove={handleDiscPointerMove}
+              onPointerUp={handleDiscPointerUp}
+              onPointerCancel={handleDiscPointerUp}
+            >
+              <VinylPlatterBase uid={id} />
               {slides.map((s, i) => (
                 <div
                   key={"c" + i}
@@ -583,7 +772,7 @@ export default function RotatingFlavorSlider({
                       draggable={false}
                     />
                   ) : (
-                    <VinylDisc slide={s} index={i} uid={id} />
+                    <VinylCenterLabel slide={s} index={i} uid={id} />
                   )}
                 </div>
               ))}
@@ -660,6 +849,9 @@ export default function RotatingFlavorSlider({
           >
             <Chevron flip />
           </button>
+          <span className="rfs-hint" aria-hidden="true">
+            Drag disc or scroll
+          </span>
           <span className="rfs-sr" aria-live="polite">
             {active + 1 + " of " + n + ": " + slide.title}
           </span>
