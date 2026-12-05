@@ -342,25 +342,29 @@ export function CoverflowCarousel({
       </div>
 
       {showCaption && active?.title && (
-        <div className="mt-2 flex flex-col items-center px-6 text-center">
-          <p className="text-base font-semibold tracking-tight text-[var(--color-foreground)]">
-            {active.title}
-          </p>
-          {active.subtitle && (
-            <p className="mt-1 font-mono text-xs text-[var(--color-muted)]">
-              {active.subtitle}
+        <div className="mt-4 flex flex-col items-center px-4 text-center">
+          <div className="w-full max-w-[340px] rounded-2xl border border-[var(--color-border)] bg-[var(--color-background)]/95 px-5 py-4 shadow-sm backdrop-blur-xs">
+            <p className="text-base font-semibold tracking-tight text-[var(--color-foreground)]">
+              {active.title}
             </p>
-          )}
-          {active.meta && active.meta.length > 0 && (
-            <dl className="mt-4 w-full max-w-[280px] divide-y divide-[var(--color-border)] border-y border-[var(--color-border)] text-xs">
-              {active.meta.map((row) => (
-                <div key={row.label} className="flex justify-between gap-4 py-1.5">
-                  <dt className="font-mono text-[var(--color-muted)]">{row.label}</dt>
-                  <dd className="font-medium text-[var(--color-foreground)]">{row.value}</dd>
-                </div>
-              ))}
-            </dl>
-          )}
+            {active.subtitle && (
+              <p className="mt-1 font-mono text-xs text-[var(--color-muted)]">
+                {active.subtitle}
+              </p>
+            )}
+            {active.meta && active.meta.length > 0 && (
+              <dl className="mt-3.5 divide-y divide-[var(--color-border)] border-t border-[var(--color-border)] text-xs">
+                {active.meta.map((row) => (
+                  <div key={row.label} className="flex justify-between gap-4 py-2">
+                    <dt className="font-mono text-[var(--color-muted)]">{row.label}</dt>
+                    <dd className="text-right font-medium text-[var(--color-foreground)]">
+                      {row.value}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+          </div>
         </div>
       )}
 

@@ -155,7 +155,8 @@ export default function TechStack() {
     >
       <InteractiveGrid
         cellSize={48}
-        className="z-0 [mask-image:radial-gradient(780px_circle_at_50%_38%,white_20%,transparent_86%)]"
+        strokeOpacity={0.04}
+        className="z-0 [mask-image:radial-gradient(820px_circle_at_50%_26%,white_15%,transparent_84%)]"
       />
       <div className="relative z-10 mx-auto max-w-7xl">
         <div>

@@ -9,7 +9,7 @@ import { cn } from "../../lib/utils";
  */
 export function InteractiveGrid({
   cellSize = 40,
-  strokeOpacity = 0.08,
+  strokeOpacity = 0.045,
   className,
   ...props
 }) {
