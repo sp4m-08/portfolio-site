@@ -134,14 +134,24 @@ export default function SiteHeader({ onOpenCli, playIntro = true }) {
                 <ArrowRight size={14} className="text-[var(--color-muted)]" aria-hidden="true" />
               </a>
             ))}
-            <a
-              href={profile.resume}
-              download
-              onClick={() => setMenuOpen(false)}
-              className="mt-2 flex min-h-[44px] items-center justify-center rounded-lg bg-[var(--color-foreground)] px-4 text-[14px] font-semibold text-[var(--color-background)]"
-            >
-              Download Resume
-            </a>
+            <div className="mt-2 grid grid-cols-2 gap-2">
+              <a
+                href={profile.resume}
+                download="Saunok_Roy_Core_Resume.pdf"
+                onClick={() => setMenuOpen(false)}
+                className="flex min-h-[44px] items-center justify-center rounded-lg bg-[var(--color-foreground)] px-3 text-[13px] font-semibold text-[var(--color-background)]"
+              >
+                Core Resume
+              </a>
+              <a
+                href={profile.resumeCs}
+                download="Saunok_Roy_CS_Resume.pdf"
+                onClick={() => setMenuOpen(false)}
+                className="flex min-h-[44px] items-center justify-center rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-[13px] font-semibold text-[var(--color-foreground)]"
+              >
+                CS Resume
+              </a>
+            </div>
           </nav>
         </div>
       )}

@@ -544,6 +544,19 @@ export function LunarGravityScene({ autoStartRing = false, portraitScale = true 
       typeof window !== "undefined" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches
   );
+  const [isFinePointer, setIsFinePointer] = useState(
+    () =>
+      typeof window !== "undefined" &&
+      window.matchMedia("(pointer: fine)").matches
+  );
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const mq = window.matchMedia("(pointer: fine)");
+    const onChange = () => setIsFinePointer(mq.matches);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
 
   useEffect(() => {
     if (autoStartRing && ringState === "hidden") {
@@ -559,7 +572,12 @@ export function LunarGravityScene({ autoStartRing = false, portraitScale = true 
   };
 
   return (
-    <Canvas shadows camera={{ position: [0, 4.6, 12.2], fov: 46 }} dpr={[1, 1.5]}>
+    <Canvas
+      shadows
+      camera={{ position: [0, 4.6, 12.2], fov: 46 }}
+      dpr={[1, 1.5]}
+      style={{ touchAction: "pan-y" }}
+    >
       <ResponsiveLunarCamera portraitScale={portraitScale} />
 
       {/* Self-contained studio Lightformer environment (zero external HDR CDN dependency) */}
@@ -590,7 +608,9 @@ export function LunarGravityScene({ autoStartRing = false, portraitScale = true 
       />
       <directionalLight position={[-5, -3, -5]} intensity={0.22} color="#4a90e2" />
 
-      <OrbitControls enableZoom={false} enablePan={false} autoRotate={false} />
+      {isFinePointer && (
+        <OrbitControls enableZoom={false} enablePan={false} autoRotate={false} />
+      )}
 
       <group rotation={[Math.PI / 8, 0, 0]}>
         <Suspense fallback={<FallbackMoonMesh onClick={handleMoonClick} reducedMotion={reducedMotion} />}>

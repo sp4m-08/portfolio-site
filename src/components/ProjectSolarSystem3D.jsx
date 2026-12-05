@@ -315,8 +315,9 @@ export default function ProjectSolarSystem3D({ onSelectProject }) {
       if (e.touches.length === 1 && !state.isZoomed) {
         const dx = e.touches[0].clientX - touchStart.x;
         const dy = e.touches[0].clientY - touchStart.y;
-        universeGroup.rotation.y += dx * 0.008;
-        universeGroup.rotation.x += dy * 0.008;
+        if (Math.abs(dx) > Math.abs(dy)) {
+          universeGroup.rotation.y += dx * 0.008;
+        }
         touchStart = { x: e.touches[0].clientX, y: e.touches[0].clientY };
       }
     };
@@ -482,7 +483,11 @@ export default function ProjectSolarSystem3D({ onSelectProject }) {
         ref={containerRef}
         className="relative h-[460px] sm:h-[560px] w-full overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[#0B0E14]"
       >
-        <canvas ref={canvasRef} className="block h-full w-full" />
+        <canvas
+          ref={canvasRef}
+          className="block h-full w-full"
+          style={{ touchAction: "pan-y" }}
+        />
 
         {isZooming && targetPlanetInfo && (
           <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-black/40 backdrop-blur-[2px]">

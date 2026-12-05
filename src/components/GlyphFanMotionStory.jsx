@@ -505,8 +505,8 @@ export default function GlyphFanMotionStory({
       return clamp(-r.top / span) * units;
     };
 
-    const UA = 6.2;
-    const UC = 2.5;
+    const UA = 5.95;
+    const UC = 2.4;
     const POS_W = [
       [0.29, 0.57, -3],
       [0.71, 0.55, 3.5],
@@ -662,7 +662,7 @@ export default function GlyphFanMotionStory({
         setSkyRingStarted(shouldStartRing);
       }
 
-      const shouldInteract = u > 3.95 && u < 5.25;
+      const shouldInteract = u > 3.95 && u < 5.05;
       if (shouldInteract !== skyInteractiveRef.current) {
         skyInteractiveRef.current = shouldInteract;
         setSkyInteractive(shouldInteract);
@@ -688,8 +688,8 @@ export default function GlyphFanMotionStory({
         const SY = 0.11;
         const SW = 0.84;
         const SH = 0.72;
-        const e4 = smooth(5.2, 5.95, u);
-        const dh0 = PH * mix(0.72, 0.58, e3);
+        const e4 = smooth(5.1, 5.88, u);
+        const dh0 = PH * (narrow ? mix(0.6, 0.48, e3) : mix(0.72, 0.58, e3));
         const dw0 = dh0 * A;
         const dw1 = Math.max((W * 1.15) / SW, ((H * 1.15) / SH) * A);
         const dw = dw0 * Math.pow(dw1 / Math.max(1, dw0), e4);
@@ -697,7 +697,7 @@ export default function GlyphFanMotionStory({
         const ax = mix(0.5, SX + SW / 2, e4);
         const ay = mix(0.5, SY + SH / 2, e4);
         const sway = reduce ? 0 : Math.sin(now / 1400) * 3;
-        const ry = (mix(-14, 14, smooth(3.9, 5.2, u)) + sway) * (1 - e4) * e3;
+        const ry = (mix(-14, 14, smooth(3.9, 5.1, u)) + sway) * (1 - e4) * e3;
         put(dev, "width", dw.toFixed(1) + "px");
         put(dev, "height", dh.toFixed(1) + "px");
         put(
@@ -706,8 +706,8 @@ export default function GlyphFanMotionStory({
           `translate3d(${(PW / 2 - ax * dw).toFixed(1)}px,${(PH / 2 - ay * dh).toFixed(1)}px,0) rotateY(${ry.toFixed(2)}deg)`
         );
         put(devScreen, "opacity", smooth(0.25, 0.82, e4).toFixed(3));
-        skyText.classList.toggle("gf-on", u > 4.15 && u < 5.3);
-        put(blackout, "opacity", smooth(5.78, 6.0, u).toFixed(3));
+        skyText.classList.toggle("gf-on", u > 4.15 && u < 5.18);
+        put(blackout, "opacity", smooth(5.68, 5.92, u).toFixed(3));
       } else {
         put(panel, "opacity", "0");
         if (chip) chip.classList.remove("gf-gone");
@@ -722,7 +722,7 @@ export default function GlyphFanMotionStory({
         put(rg, "transform", `translate3d(${(tx * (0.18 + i * 0.07)).toFixed(1)}px,0,0)`)
       );
       const bTop = trackB.getBoundingClientRect().top;
-      stageB.classList.toggle("gf-in", bTop < H * 0.14);
+      stageB.classList.toggle("gf-in", bTop < H * 0.92);
       if (bTop < H * 1.2 && bTop > -(H + distB * 1.1) - H) {
         const tail = smooth(0.82, 1, sB) * W * 0.45;
         lchars.forEach((c, i) => {
@@ -1100,9 +1100,9 @@ const CSS = `
 .gf-root{--gut:clamp(16px,2.8vw,40px);position:relative;width:100%;color:var(--color-foreground);background:var(--color-background);overflow-x:clip}
 .gf-root *,.gf-root *::before,.gf-root *::after{box-sizing:border-box}
 .gf-root :where(h1,h2,p,figure,blockquote){margin:0;padding:0}
-.gf-trackA{position:relative;height:calc(var(--gf-h) * 7.0)}
+.gf-trackA{position:relative;height:calc(var(--gf-h) * 6.45)}
 .gf-stageA{position:sticky;top:0;height:var(--gf-h);overflow:hidden;background:var(--color-background);transition:background-color .25s ease}
-.gf-h1{position:absolute;z-index:20;left:0;right:0;top:calc(var(--gf-h) * .42);text-align:center;font-size:clamp(34px,8.2vw,144px);font-weight:600;letter-spacing:-.035em;line-height:1.05;white-space:nowrap;will-change:transform;padding:0 16px}
+.gf-h1{position:absolute;z-index:20;left:0;right:0;top:calc(var(--gf-h) * .42);text-align:center;font-size:clamp(30px,8vw,144px);font-weight:600;letter-spacing:-.035em;line-height:1.05;white-space:nowrap;will-change:transform;padding:0 12px}
 .gf-h1row{display:inline-block;margin-top:-.5em}
 .gf-h1meas{position:absolute;left:0;top:0;visibility:hidden;white-space:pre}
 .gf-h1meas span{display:inline-block}
@@ -1154,7 +1154,8 @@ const CSS = `
 .gf-dev-chassis{position:relative;width:100%;height:100%;border-radius:22px;background:linear-gradient(165deg,#12151C,#07090D);border:1px solid rgba(255,255,255,.16);padding:6% 6.5% 7.5%;display:flex;flex-direction:column;justify-content:space-between}
 .gf-dev-bezel{display:flex;align-items:center;justify-content:space-between;font-family:var(--font-mono);font-size:9px;letter-spacing:.12em;color:rgba(255,255,255,.65)}
 .gf-dev-led{width:7px;height:7px;border-radius:999px;background:#60A5FA}
-.gf-dev-viewport{position:relative;flex:1;margin:4% 0;border-radius:14px;background:#050608;border:1px solid rgba(255,255,255,.1);overflow:hidden}
+.gf-dev-viewport{position:relative;flex:1;margin:4% 0;border-radius:14px;background:#050608;border:1px solid rgba(255,255,255,.1);overflow:hidden;touch-action:pan-y}
+.gf-dev-viewport canvas{touch-action:pan-y !important}
 .gf-dev-deck{display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:8.5px;letter-spacing:.08em;color:rgba(255,255,255,.55)}
 .gf-devscreen{position:absolute;inset:0;border-radius:14px;background:#090A0D;opacity:0;pointer-events:none}
 .gf-skytext{position:absolute;z-index:55;inset:0;pointer-events:none;color:#fff;font-size:clamp(22px,3.3vw,54px);font-weight:600;letter-spacing:-.025em;line-height:1.1}
@@ -1169,7 +1170,7 @@ const CSS = `
 .gf-trackB{position:relative;height:calc(var(--gf-h) * 4.6);background:#090A0D}
 .gf-stageB{position:sticky;top:0;height:var(--gf-h);overflow:hidden;background:#090A0D;color:#fff}
 .gf-ring{position:absolute;width:calc(var(--gf-h) * (.6 + var(--i) * .18));aspect-ratio:1;border-radius:50%;border:1px solid rgba(255,255,255,.07);top:calc(var(--gf-h) * (.08 + var(--i) * .17));left:calc(30% + var(--i) * 26%);pointer-events:none}
-.gf-line{position:absolute;left:0;top:50%;white-space:nowrap;font-size:clamp(30px,5vw,84px);font-weight:500;letter-spacing:-.03em;line-height:1.08;will-change:transform}
+.gf-line{position:absolute;left:0;top:50%;white-space:nowrap;font-size:clamp(26px,5.5vw,84px);font-weight:500;letter-spacing:-.03em;line-height:1.08;will-change:transform}
 .gf-w{display:inline-block;white-space:nowrap}
 .gf-stageB .gf-line>*{opacity:0;transition:opacity .65s ease}
 .gf-stageB.gf-in .gf-line>*{opacity:1}

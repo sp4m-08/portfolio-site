@@ -1016,11 +1016,12 @@ const CSS = `
 .cs-f-divider-items i{font-style:normal;color:#93C5FD;font-weight:700}
 
 @container cs (max-width: 720px){
-  .cs-group-tabs{top:72px;gap:4px}
-  .cs-group-tab{min-height:44px;padding:0 10px;font-size:10px;gap:5px}
-  .cs-stage{top:132px;bottom:84px;overflow:hidden}
-  .cs-card{top:82%}
-  .cs-label{top:128px;transform:none;max-width:46vw}
+  .cs-group-tabs{top:72px;gap:6px;flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;scrollbar-width:none;max-width:calc(100% - 24px);padding:2px}
+  .cs-group-tabs::-webkit-scrollbar{display:none}
+  .cs-group-tab{min-height:44px;padding:0 12px;font-size:10px;gap:5px;flex-shrink:0;white-space:nowrap}
+  .cs-stage{top:162px;bottom:84px;overflow:hidden}
+  .cs-card{top:80%}
+  .cs-label{top:126px;transform:none;max-width:46vw}
   .cs-big{font-size:15px}
   .cs-tag{display:none}
 }

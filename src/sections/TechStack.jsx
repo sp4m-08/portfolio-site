@@ -219,7 +219,7 @@ export default function TechStack() {
                     type="button"
                     onClick={() => setActiveCategory(cat)}
                     aria-pressed={active}
-                    className={`min-h-[40px] rounded-lg border px-3 py-1.5 font-mono text-xs font-medium transition-colors ${
+                    className={`min-h-[44px] rounded-lg border px-3 py-1.5 font-mono text-xs font-medium transition-colors ${
                       active
                         ? "border-[var(--color-foreground)] bg-[var(--color-foreground)] text-[var(--color-background)]"
                         : "border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-muted)] hover:border-[var(--color-accent)] hover:text-[var(--color-foreground)]"

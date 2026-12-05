@@ -67,7 +67,7 @@ export default function Projects({ onSelectProject }) {
               type="button"
               onClick={() => setViewMode("solar")}
               aria-pressed={viewMode === "solar"}
-              className={`inline-flex min-h-[40px] items-center gap-2 rounded-lg px-3.5 font-mono text-xs font-medium transition-colors ${
+              className={`inline-flex min-h-[44px] items-center gap-2 rounded-lg px-3.5 font-mono text-xs font-medium transition-colors ${
                 viewMode === "solar"
                   ? "bg-[var(--color-foreground)] text-[var(--color-background)]"
                   : "text-[var(--color-muted)] hover:text-[var(--color-foreground)]"
@@ -80,7 +80,7 @@ export default function Projects({ onSelectProject }) {
               type="button"
               onClick={() => setViewMode("index")}
               aria-pressed={viewMode === "index"}
-              className={`inline-flex min-h-[40px] items-center gap-2 rounded-lg px-3.5 font-mono text-xs font-medium transition-colors ${
+              className={`inline-flex min-h-[44px] items-center gap-2 rounded-lg px-3.5 font-mono text-xs font-medium transition-colors ${
                 viewMode === "index"
                   ? "bg-[var(--color-foreground)] text-[var(--color-background)]"
                   : "text-[var(--color-muted)] hover:text-[var(--color-foreground)]"
