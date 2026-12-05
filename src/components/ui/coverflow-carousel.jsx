@@ -127,7 +127,7 @@ export function CoverflowCarousel({
     [clamp, settle]
   );
 
-  // Continuous infinite 60fps drift when cursor/focus/drag is not active
+  // Continuous infinite 60fps drift paused automatically when off-screen
   React.useEffect(() => {
     if (!autoScroll || count <= 1) return;
     if (
@@ -137,12 +137,25 @@ export function CoverflowCarousel({
       return;
     }
 
+    let isVisible = true;
+    const node = frameRef.current;
+    const io =
+      node && typeof IntersectionObserver !== "undefined"
+        ? new IntersectionObserver(
+            (entries) => {
+              isVisible = entries.some((e) => e.isIntersecting);
+            },
+            { rootMargin: "200px" }
+          )
+        : null;
+    if (io && node) io.observe(node);
+
     let last = performance.now();
     const tick = (now) => {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
 
-      if (dragRef.current === null && rafRef.current === null) {
+      if (isVisible && dragRef.current === null && rafRef.current === null) {
         posRef.current = clamp(posRef.current + dt * autoScrollSpeed);
         targetRef.current = posRef.current;
         updateSelected(indexAt(posRef.current));
@@ -153,6 +166,7 @@ export function CoverflowCarousel({
 
     driftRafRef.current = requestAnimationFrame(tick);
     return () => {
+      if (io) io.disconnect();
       if (driftRafRef.current !== null) {
         cancelAnimationFrame(driftRafRef.current);
         driftRafRef.current = null;

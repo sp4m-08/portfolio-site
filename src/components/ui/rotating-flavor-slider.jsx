@@ -109,7 +109,7 @@ const CSS =
   ".rfs-decor[data-side=r]{right:calc(var(--u) * -4)}" +
   ".rfs-decor[data-flip=true]{scale:-1 1}" +
   ".rfs-nav{position:absolute;bottom:max(18px,calc(var(--u) * 2.4));width:max(44px,calc(var(--u) * 2.8));height:max(44px,calc(var(--u) * 2.8));border-radius:50%;" +
-  "display:grid;place-items:center;border:1px solid rgba(255,255,255,.26);padding:0;color:#fff;background:rgba(0,0,0,.28);backdrop-filter:blur(6px);cursor:pointer;transition:background-color .2s,transform .15s}" +
+  "display:grid;place-items:center;border:1px solid rgba(255,255,255,.26);padding:0;color:#fff;background:rgba(15,23,42,.55);cursor:pointer;transition:background-color .2s,transform .15s}" +
   ".rfs-nav:hover{background:rgba(255,255,255,.24)}" +
   ".rfs-nav:active{transform:scale(.95)}" +
   ".rfs-nav:focus-visible{outline:2px solid #fff;outline-offset:2px}" +
@@ -364,7 +364,11 @@ export default function RotatingFlavorSlider({
         const d = p - i;
         const near = Math.max(0, 1 - Math.abs(d));
         const ph = photos.current[i];
-        if (ph) ph.style.opacity = String(photoOpacity(i, p));
+        if (ph) {
+          const op = photoOpacity(i, p);
+          ph.style.opacity = String(op);
+          ph.style.visibility = op > 0.002 ? "visible" : "hidden";
+        }
         const tx = texts.current[i];
         if (tx) {
           tx.style.opacity = String(Math.max(0, 1 - Math.abs(d) * 1.6));

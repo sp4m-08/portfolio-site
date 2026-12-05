@@ -376,6 +376,9 @@ export default function GlyphFanMotionStory({
     let narrow = false;
     let startX = 0;
     let distB = 1;
+    let dwBase = 320;
+    let dhBase = 360;
+    let chipBox = { left: 0, top: 0, width: 48, height: 36 };
     const cx = [];
     const pw = [];
 
@@ -449,15 +452,22 @@ export default function GlyphFanMotionStory({
     };
 
     const measure = () => {
-      const cta = q(".gf-h2wrap .gf-cta-row");
+      const prevH2Transform = h2.style.transform;
+      h2.style.transform = "translate3d(-50%,-50%,0)";
       const sr = stageA.getBoundingClientRect();
-      ctaBottom =
-        cta && cta.offsetHeight
-          ? cta.getBoundingClientRect().bottom -
-            sr.top -
-            parseFloat(getComputedStyle(cta).transform.split(",")[5] || "0") -
-            (parseFloat(h2.style.marginTop) || 0)
-          : 0;
+      const cta = q(".gf-h2wrap .gf-cta-row");
+      ctaBottom = cta && cta.offsetHeight ? cta.getBoundingClientRect().bottom - sr.top : 0;
+      if (chip) {
+        const cr = chip.getBoundingClientRect();
+        chipBox = {
+          left: cr.left - sr.left,
+          top: cr.top - sr.top,
+          width: Math.max(1, cr.width),
+          height: Math.max(1, cr.height),
+        };
+      }
+      if (prevH2Transform) h2.style.transform = prevH2Transform;
+
       W = stageA.clientWidth;
       H = stageA.clientHeight;
       narrow = W < 700;
@@ -466,6 +476,12 @@ export default function GlyphFanMotionStory({
       root.style.setProperty("--gf-cw", (cw * 1.15).toFixed(1) + "px");
       nw = narrow ? Math.min(W * 0.48, H * 0.28) : Math.min(W * 0.22, H * 0.38, 330);
       root.style.setProperty("--gf-nw", nw.toFixed(1) + "px");
+      dhBase = Math.max(200, H * (narrow ? 0.48 : 0.58));
+      dwBase = dhBase * 0.88;
+      if (dev) {
+        put(dev, "width", dwBase.toFixed(1) + "px");
+        put(dev, "height", dhBase.toFixed(1) + "px");
+      }
       measureLine();
       computeScatter();
     };
@@ -499,12 +515,6 @@ export default function GlyphFanMotionStory({
     let sC = 0;
     let first = true;
 
-    const prog = (track, units) => {
-      const r = track.getBoundingClientRect();
-      const span = Math.max(1, r.height - H);
-      return clamp(-r.top / span) * units;
-    };
-
     const UA = 5.95;
     const UC = 2.4;
     const POS_W = [
@@ -537,9 +547,16 @@ export default function GlyphFanMotionStory({
       const k = reduce || first ? 1 : 1 - Math.pow(1 - 0.14, dt / 16.7);
       first = false;
 
-      const ta = prog(trackA, UA);
-      const tb = prog(trackB, 1);
-      const tc = prog(trackC, UC);
+      // Batch all DOM layout reads BEFORE any inline style writes (zero layout thrashing)
+      const rA = trackA.getBoundingClientRect();
+      const rB = trackB.getBoundingClientRect();
+      const rC = trackC.getBoundingClientRect();
+      const spanA = Math.max(1, rA.height - H);
+      const spanB = Math.max(1, rB.height - H);
+      const spanC = Math.max(1, rC.height - H);
+      const ta = clamp(-rA.top / spanA) * UA;
+      const tb = clamp(-rB.top / spanB);
+      const tc = clamp(-rC.top / spanC) * UC;
       sA += (ta - sA) * k;
       sB += (tb - sB) * k;
       sC += (tc - sC) * k;
@@ -547,6 +564,10 @@ export default function GlyphFanMotionStory({
       if (Math.abs(tb - sB) < 1e-5) sB = tb;
       if (Math.abs(tc - sC) < 1e-4) sC = tc;
       const u = sA;
+
+      const stageAVisible = rA.bottom > -120 && rA.top < H + 120;
+      const stageBVisible = rB.bottom > -120 && rB.top < H + 120;
+      const stageCVisible = rC.bottom > -120 && rC.top < H + 120;
 
       if (t < introEnd + 100 || slotState.some((s) => s < 2)) {
         chars.forEach((c, i) => {
@@ -594,173 +615,184 @@ export default function GlyphFanMotionStory({
         put(plane, "opacity", "0");
       }
 
-      /* hero headline lifts away */
-      const out = Math.min(u, 0.9);
-      put(h1, "transform", `translate3d(0,${(-out * H * 0.95).toFixed(1)}px,0)`);
-      put(h1, "opacity", (1 - smooth(0.12, 0.36, u)).toFixed(3));
-      h2.classList.toggle("gf-on", u > 0.45 && u < 6.0);
+      if (stageAVisible) {
+        /* hero headline lifts away */
+        const out = Math.min(u, 0.9);
+        put(h1, "transform", `translate3d(0,${(-out * H * 0.95).toFixed(1)}px,0)`);
+        put(h1, "opacity", (1 - smooth(0.12, 0.36, u)).toFixed(3));
+        h2.classList.toggle("gf-on", u > 0.45 && u < 6.0);
 
-      /* cards: pile -> scatter -> fan */
-      const e1 = ease(smooth(0.04, 0.95, u));
-      const e2 = smooth(1.3, 2.05, u);
-      const off = smooth(2.05, 3.45, u) * 3;
-      const R = narrow
-        ? Math.max(W * 0.8, (cw * 1.15 * 1.12) / 0.36)
-        : Math.max(W * 0.64, cw * 3.8);
-      const dA = (cw * 1.15 * 1.08) / R;
-      const rise = H * (narrow ? 0.12 : 0.17) * e2;
-      put(h2, "margin-top", (-rise).toFixed(1) + "px");
-      const arcTop = Math.max(
-        H * (narrow ? 0.6 : 0.57) + ch * 0.5,
-        ctaBottom - H * (narrow ? 0.12 : 0.17) + 22 + ch * 0.575
-      );
-      const cwm = cw * 1.15;
-      const chm = ch * 1.15;
-      cards.forEach((el, i) => {
-        const st = PILE[i];
-        const it = intro ? easeBack((t - (420 + i * 65)) / 680) : 1;
-        const px = W / 2 + st[0] * cw;
-        const py = st[1] * H + (1 - it) * H * 0.55;
-        const pr = st[2];
-        const ps = 1 / 1.15;
-        const sc = scat[i] || [px, py, pr];
-        let x = mix(px, sc[0], e1);
-        let y = mix(py, sc[1], e1);
-        let r = mix(pr, sc[2], e1);
-        let s = mix(ps, 1 / 1.08, e1);
-        const slot = fanSlot(FAN_SLOT[i], off);
-        const th = slot * dA;
-        const fx = W / 2 + R * Math.sin(th);
-        const fy = arcTop + R * (1 - Math.cos(th));
-        x = mix(x, fx, e2);
-        y = mix(y, fy, e2);
-        r = mix(r, (th * 180) / Math.PI, e2);
-        s = mix(s, 1, e2);
-        put(el, "z-index", String(e2 > 0.5 ? 10 + Math.round((slot + 4) * 2) : 10 + i));
-        put(
-          el,
-          "transform",
-          `translate3d(${(x - cwm / 2).toFixed(1)}px,${(y - chm / 2).toFixed(1)}px,0) rotate(${r.toFixed(2)}deg) scale(${s.toFixed(4)})`
+        /* cards: pile -> scatter -> fan */
+        const e1 = ease(smooth(0.04, 0.95, u));
+        const e2 = smooth(1.3, 2.05, u);
+        const off = smooth(2.05, 3.45, u) * 3;
+        const R = narrow
+          ? Math.max(W * 0.8, (cw * 1.15 * 1.12) / 0.36)
+          : Math.max(W * 0.64, cw * 3.8);
+        const dA = (cw * 1.15 * 1.08) / R;
+        const rise = H * (narrow ? 0.12 : 0.17) * e2;
+        put(h2, "transform", `translate3d(-50%,calc(-50% - ${rise.toFixed(1)}px),0)`);
+        const arcTop = Math.max(
+          H * (narrow ? 0.6 : 0.57) + ch * 0.5,
+          ctaBottom - H * (narrow ? 0.12 : 0.17) + 22 + ch * 0.575
         );
-      });
+        const cwm = cw * 1.15;
+        const chm = ch * 1.15;
+        cards.forEach((el, i) => {
+          const st = PILE[i];
+          const it = intro ? easeBack((t - (420 + i * 65)) / 680) : 1;
+          const px = W / 2 + st[0] * cw;
+          const py = st[1] * H + (1 - it) * H * 0.55;
+          const pr = st[2];
+          const ps = 1 / 1.15;
+          const sc = scat[i] || [px, py, pr];
+          let x = mix(px, sc[0], e1);
+          let y = mix(py, sc[1], e1);
+          let r = mix(pr, sc[2], e1);
+          let s = mix(ps, 1 / 1.08, e1);
+          const slot = fanSlot(FAN_SLOT[i], off);
+          const th = slot * dA;
+          const fx = W / 2 + R * Math.sin(th);
+          const fy = arcTop + R * (1 - Math.cos(th));
+          x = mix(x, fx, e2);
+          y = mix(y, fy, e2);
+          r = mix(r, (th * 180) / Math.PI, e2);
+          s = mix(s, 1, e2);
+          put(el, "z-index", String(e2 > 0.5 ? 10 + Math.round((slot + 4) * 2) : 10 + i));
+          put(
+            el,
+            "transform",
+            `translate3d(${(x - cwm / 2).toFixed(1)}px,${(y - chm / 2).toFixed(1)}px,0) rotate(${r.toFixed(2)}deg) scale(${s.toFixed(4)})`
+          );
+        });
 
-      /* chip -> full-screen sky panel with live Lunar Gravity 3D Moon + ring */
-      if (u > 0.8 && !skyPrefetchedRef.current) {
-        skyPrefetchedRef.current = true;
-        void import("./ui/lunar-gravity-card");
-      }
-      const e3 = ease(smooth(3.45, 4.15, u));
-      const shouldActivateSky = u > 3.2 && u < 6.15;
-      if (shouldActivateSky !== skyActiveRef.current) {
-        skyActiveRef.current = shouldActivateSky;
-        setSkyActive(shouldActivateSky);
-      }
+        /* chip -> full-screen sky panel with live Lunar Gravity 3D Moon + ring (100% composited) */
+        if (u > 0.8 && !skyPrefetchedRef.current) {
+          skyPrefetchedRef.current = true;
+          void import("./ui/lunar-gravity-card");
+        }
+        const e3 = ease(smooth(3.45, 4.15, u));
+        const shouldActivateSky = u > 3.2 && u < 6.15;
+        if (shouldActivateSky !== skyActiveRef.current) {
+          skyActiveRef.current = shouldActivateSky;
+          setSkyActive(shouldActivateSky);
+        }
 
-      const shouldStartRing = u > 3.72;
-      if (shouldStartRing !== skyRingRef.current) {
-        skyRingRef.current = shouldStartRing;
-        setSkyRingStarted(shouldStartRing);
-      }
+        const shouldStartRing = u > 3.72;
+        if (shouldStartRing !== skyRingRef.current) {
+          skyRingRef.current = shouldStartRing;
+          setSkyRingStarted(shouldStartRing);
+        }
 
-      const shouldInteract = u > 3.95 && u < 5.05;
-      if (shouldInteract !== skyInteractiveRef.current) {
-        skyInteractiveRef.current = shouldInteract;
-        setSkyInteractive(shouldInteract);
-      }
+        const shouldInteract = u > 3.95 && u < 5.05;
+        if (shouldInteract !== skyInteractiveRef.current) {
+          skyInteractiveRef.current = shouldInteract;
+          setSkyInteractive(shouldInteract);
+        }
 
-      if (e3 > 0.0005 && chip) {
-        const sr = stageA.getBoundingClientRect();
-        const cr = chip.getBoundingClientRect();
-        const L = mix(cr.left - sr.left, 0, e3);
-        const T = mix(cr.top - sr.top, 0, e3);
-        const PW = mix(cr.width, W, e3);
-        const PH = mix(cr.height, H, e3);
-        put(panel, "left", L.toFixed(1) + "px");
-        put(panel, "top", T.toFixed(1) + "px");
-        put(panel, "width", PW.toFixed(1) + "px");
-        put(panel, "height", PH.toFixed(1) + "px");
-        put(panel, "border-radius", mix(cr.height * 0.2, 0, smooth(0.6, 1, e3)).toFixed(1) + "px");
-        put(panel, "opacity", "1");
-        chip.classList.add("gf-gone");
+        if (e3 > 0.0005 && chip) {
+          const sx = mix(chipBox.width / Math.max(1, W), 1, e3);
+          const sy = mix(chipBox.height / Math.max(1, H), 1, e3);
+          const L = mix(chipBox.left, 0, e3);
+          const T = mix(chipBox.top, 0, e3);
+          put(panel, "visibility", "visible");
+          put(
+            panel,
+            "transform",
+            `translate3d(${L.toFixed(1)}px,${T.toFixed(1)}px,0) scale(${sx.toFixed(4)},${sy.toFixed(4)})`
+          );
+          put(panel, "border-radius", mix(chipBox.height * 0.25, 0, smooth(0.6, 1, e3)).toFixed(1) + "px");
+          put(panel, "opacity", "1");
+          chip.classList.add("gf-gone");
 
-        const A = 0.88;
-        const SX = 0.08;
-        const SY = 0.11;
-        const SW = 0.84;
-        const SH = 0.72;
-        const e4 = smooth(5.1, 5.88, u);
-        const dh0 = PH * (narrow ? mix(0.6, 0.48, e3) : mix(0.72, 0.58, e3));
-        const dw0 = dh0 * A;
-        const dw1 = Math.max((W * 1.15) / SW, ((H * 1.15) / SH) * A);
-        const dw = dw0 * Math.pow(dw1 / Math.max(1, dw0), e4);
-        const dh = dw / A;
-        const ax = mix(0.5, SX + SW / 2, e4);
-        const ay = mix(0.5, SY + SH / 2, e4);
-        const sway = reduce ? 0 : Math.sin(now / 1400) * 3;
-        const ry = (mix(-14, 14, smooth(3.9, 5.1, u)) + sway) * (1 - e4) * e3;
-        put(dev, "width", dw.toFixed(1) + "px");
-        put(dev, "height", dh.toFixed(1) + "px");
-        put(
-          dev,
-          "transform",
-          `translate3d(${(PW / 2 - ax * dw).toFixed(1)}px,${(PH / 2 - ay * dh).toFixed(1)}px,0) rotateY(${ry.toFixed(2)}deg)`
-        );
-        put(devScreen, "opacity", smooth(0.25, 0.82, e4).toFixed(3));
-        skyText.classList.toggle("gf-on", u > 4.15 && u < 5.18);
-        put(blackout, "opacity", smooth(5.68, 5.92, u).toFixed(3));
-      } else {
+          const A = 0.88;
+          const SX = 0.08;
+          const SY = 0.11;
+          const SW = 0.84;
+          const SH = 0.72;
+          const e4 = smooth(5.1, 5.88, u);
+          const dw1 = Math.max((W * 1.15) / SW, ((H * 1.15) / SH) * A);
+          const scaleDev = mix(1.05, 1, e3) * Math.pow(dw1 / Math.max(1, dwBase), e4);
+          const ax = mix(0.5, SX + SW / 2, e4);
+          const ay = mix(0.5, SY + SH / 2, e4);
+          const sway = reduce ? 0 : Math.sin(now / 1400) * 2.5;
+          const ry = (mix(-12, 12, smooth(3.9, 5.1, u)) + sway) * (1 - e4) * e3;
+          const txDev = W / 2 - ax * dwBase;
+          const tyDev = H / 2 - ay * dhBase;
+          const originPct = `${(ax * 100).toFixed(1)}% ${(ay * 100).toFixed(1)}%`;
+          put(dev, "transform-origin", originPct);
+          put(
+            dev,
+            "transform",
+            `translate3d(${txDev.toFixed(1)}px,${tyDev.toFixed(1)}px,0) rotateY(${ry.toFixed(2)}deg) scale(${scaleDev.toFixed(4)})`
+          );
+          put(devScreen, "opacity", smooth(0.25, 0.82, e4).toFixed(3));
+          skyText.classList.toggle("gf-on", u > 4.15 && u < 5.18);
+          put(blackout, "opacity", smooth(5.68, 5.92, u).toFixed(3));
+        } else {
+          put(panel, "opacity", "0");
+          put(panel, "visibility", "hidden");
+          if (chip) chip.classList.remove("gf-gone");
+          skyText.classList.remove("gf-on");
+          put(blackout, "opacity", "0");
+        }
+      } else if (skyActiveRef.current) {
+        skyActiveRef.current = false;
+        setSkyActive(false);
         put(panel, "opacity", "0");
-        if (chip) chip.classList.remove("gf-gone");
-        skyText.classList.remove("gf-on");
-        put(blackout, "opacity", "0");
+        put(panel, "visibility", "hidden");
       }
 
       /* black scene: sentence slides left; letters tumble into place */
-      const tx = startX - sB * distB;
-      put(line, "transform", `translate3d(${tx.toFixed(1)}px,-50%,0)`);
-      rings.forEach((rg, i) =>
-        put(rg, "transform", `translate3d(${(tx * (0.18 + i * 0.07)).toFixed(1)}px,0,0)`)
-      );
-      const bTop = trackB.getBoundingClientRect().top;
-      stageB.classList.toggle("gf-in", bTop < H * 0.92);
-      if (bTop < H * 1.2 && bTop > -(H + distB * 1.1) - H) {
-        const tail = smooth(0.82, 1, sB) * W * 0.45;
-        lchars.forEach((c, i) => {
-          const xs = cx[i] + tx - tail;
-          const j = reduce ? 0 : smooth(W * 0.64, W * 0.94, xs);
-          const o = reduce ? 1 : 1 - smooth(W * 0.82, W * 0.97, xs);
-          const dy = (rnd(i) - 0.5) * 0.9 * j;
-          const rr = (rnd(i + 99) - 0.5) * 60 * j;
-          put(
-            c,
-            "transform",
-            j < 0.002 ? "none" : `translate3d(0,${dy.toFixed(3)}em,0) rotate(${rr.toFixed(1)}deg)`
-          );
-          put(c, "opacity", o.toFixed(3));
-        });
-        pops.forEach((p, i) => p.classList.toggle("gf-on", pw[i] + tx - tail < W * 0.86));
+      if (stageBVisible) {
+        const tx = startX - sB * distB;
+        put(line, "transform", `translate3d(${tx.toFixed(1)}px,-50%,0)`);
+        rings.forEach((rg, i) =>
+          put(rg, "transform", `translate3d(${(tx * (0.18 + i * 0.07)).toFixed(1)}px,0,0)`)
+        );
+        const bTop = rB.top;
+        stageB.classList.toggle("gf-in", bTop < H * 0.92);
+        if (bTop < H * 1.2 && bTop > -(H + distB * 1.1) - H) {
+          const tail = smooth(0.82, 1, sB) * W * 0.45;
+          lchars.forEach((c, i) => {
+            const xs = cx[i] + tx - tail;
+            const j = reduce ? 0 : smooth(W * 0.64, W * 0.94, xs);
+            const o = reduce ? 1 : 1 - smooth(W * 0.82, W * 0.97, xs);
+            const dy = (rnd(i) - 0.5) * 0.9 * j;
+            const rr = (rnd(i + 99) - 0.5) * 60 * j;
+            put(
+              c,
+              "transform",
+              j < 0.002 ? "none" : `translate3d(0,${dy.toFixed(3)}em,0) rotate(${rr.toFixed(1)}deg)`
+            );
+            put(c, "opacity", o.toFixed(3));
+          });
+          pops.forEach((p, i) => p.classList.toggle("gf-on", pw[i] + tx - tail < W * 0.86));
+        }
       }
 
       /* verified proof stack: 3D flying dispatch cards */
-      const v = sC;
-      notesHead.classList.toggle("gf-on", v > 0.04);
-      const exit = ease(smooth(1.3, 1.9, v));
-      put(notesHead, "transform", `translate3d(0,${(-exit * H * 1.1).toFixed(1)}px,0)`);
-      const nh = nw * 1.26;
-      const P = narrow ? POS_N : POS_W;
-      notes.forEach((n, i) => {
-        const qq = ease(smooth(AT[i], AT[i] + 0.55, v));
-        const gone = i < 3 ? exit : 0;
-        const x = P[i][0] * W - nw / 2;
-        const y = P[i][1] * H - nh / 2 + (1 - qq) * H * 0.85 - gone * H * 1.15;
-        const z = -(1 - qq) * 900;
-        put(
-          n,
-          "transform",
-          `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,${z.toFixed(0)}px) rotateX(${((1 - qq) * 58).toFixed(2)}deg) rotate(${(P[i][2] + (1 - qq) * (i % 2 ? 24 : -20)).toFixed(2)}deg)`
-        );
-        put(n, "opacity", clamp(qq * 4).toFixed(3));
-      });
+      if (stageCVisible) {
+        const v = sC;
+        notesHead.classList.toggle("gf-on", v > 0.04);
+        const exit = ease(smooth(1.3, 1.9, v));
+        put(notesHead, "transform", `translate3d(0,${(-exit * H * 1.1).toFixed(1)}px,0)`);
+        const nh = nw * 1.26;
+        const P = narrow ? POS_N : POS_W;
+        notes.forEach((n, i) => {
+          const qq = ease(smooth(AT[i], AT[i] + 0.55, v));
+          const gone = i < 3 ? exit : 0;
+          const x = P[i][0] * W - nw / 2;
+          const y = P[i][1] * H - nh / 2 + (1 - qq) * H * 0.85 - gone * H * 1.15;
+          const z = -(1 - qq) * 900;
+          put(
+            n,
+            "transform",
+            `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,${z.toFixed(0)}px) rotateX(${((1 - qq) * 58).toFixed(2)}deg) rotate(${(P[i][2] + (1 - qq) * (i % 2 ? 24 : -20)).toFixed(2)}deg)`
+          );
+          put(n, "opacity", clamp(qq * 4).toFixed(3));
+        });
+      }
     };
 
     const onResize = () => {
@@ -1147,11 +1179,11 @@ const CSS = `
 .gf-pill{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:10px;background:var(--color-foreground);color:var(--color-background) !important;font-size:13.5px;font-weight:600;white-space:nowrap}
 .gf-pill-ghost{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--color-border);background:var(--color-surface);color:var(--color-foreground);font-family:var(--font-mono);font-size:12.5px;font-weight:500;white-space:nowrap}
 .gf-pill b{font-weight:600;transition:transform .25s}
-.gf-panel{position:absolute;z-index:50;left:0;top:0;width:0;height:0;opacity:0;overflow:hidden;pointer-events:none}
+.gf-panel{position:absolute;z-index:50;left:0;top:0;width:100%;height:100%;opacity:0;visibility:hidden;overflow:hidden;pointer-events:none;transform-origin:0 0;will-change:transform,opacity}
 .gf-panel.gf-panel-interactive .gf-dev-viewport{pointer-events:auto}
 .gf-devwrap{position:absolute;inset:0;perspective:1400px}
-.gf-dev{position:absolute;left:0;top:0;filter:drop-shadow(0 30px 45px rgba(10,18,40,.45))}
-.gf-dev-chassis{position:relative;width:100%;height:100%;border-radius:22px;background:linear-gradient(165deg,#12151C,#07090D);border:1px solid rgba(255,255,255,.16);padding:6% 6.5% 7.5%;display:flex;flex-direction:column;justify-content:space-between}
+.gf-dev{position:absolute;left:0;top:0;will-change:transform}
+.gf-dev-chassis{position:relative;width:100%;height:100%;border-radius:22px;background:linear-gradient(165deg,#12151C,#07090D);border:1px solid rgba(255,255,255,.16);box-shadow:0 30px 50px -12px rgba(10,18,40,.52);padding:6% 6.5% 7.5%;display:flex;flex-direction:column;justify-content:space-between}
 .gf-dev-bezel{display:flex;align-items:center;justify-content:space-between;font-family:var(--font-mono);font-size:9px;letter-spacing:.12em;color:rgba(255,255,255,.65)}
 .gf-dev-led{width:7px;height:7px;border-radius:999px;background:#60A5FA}
 .gf-dev-viewport{position:relative;flex:1;margin:4% 0;border-radius:14px;background:#050608;border:1px solid rgba(255,255,255,.1);overflow:hidden;touch-action:pan-y}

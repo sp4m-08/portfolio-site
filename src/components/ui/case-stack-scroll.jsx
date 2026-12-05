@@ -885,7 +885,7 @@ const CSS = `
 .cs-group-tab-on{background:var(--color-accent,#1D4ED8);border-color:var(--color-accent,#1D4ED8);color:var(--color-accent-contrast,#fff)}
 .cs-group-tab-on:hover{background:var(--color-accent,#1D4ED8)}
 .cs-group-code,.cs-group-cnt{opacity:.78;font-size:10px}
-.cs-card{position:absolute;left:50%;top:88%;width:var(--cs-cw);height:var(--cs-ch);margin-top:calc(var(--cs-ch) / -2);padding:0;border:1px solid color-mix(in srgb,var(--color-foreground,#141416) 14%,transparent);border-radius:10px;background:#111;cursor:pointer;transform-origin:50% 50%;backface-visibility:hidden;will-change:transform;outline:none;overflow:hidden;box-shadow:0 -1px 0 rgb(0 0 0 / .08),0 18px 42px -20px rgb(0 0 0 / .42)}
+.cs-card{position:absolute;left:50%;top:88%;width:var(--cs-cw);height:var(--cs-ch);margin-top:calc(var(--cs-ch) / -2);padding:0;border:1px solid color-mix(in srgb,var(--color-foreground,#141416) 14%,transparent);border-radius:10px;background:#111;cursor:pointer;transform-origin:50% 50%;backface-visibility:hidden;will-change:transform;contain:layout style paint;outline:none;overflow:hidden;box-shadow:0 -1px 0 rgb(0 0 0 / .08),0 18px 42px -20px rgb(0 0 0 / .42)}
 .cs-card::after{content:"";position:absolute;inset:0;background:#000;opacity:var(--cs-shade,0);pointer-events:none;transition:opacity .2s}
 .cs-card:focus-visible{outline:2px solid var(--color-accent,#1D4ED8);outline-offset:4px}
 .cs-card-in{position:absolute;inset:0;overflow:hidden;display:block}
