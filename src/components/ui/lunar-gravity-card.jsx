@@ -107,13 +107,14 @@ function FallbackMoonMesh({ onClick, reducedMotion }) {
   );
 }
 
-const particlesCount = 60000;
-const [ringPositions, ringColors, ringRandoms] = (() => {
-  const pos = new Float32Array(particlesCount * 3);
-  const col = new Float32Array(particlesCount * 3);
-  const rnd = new Float32Array(particlesCount);
+const PARTICLES_COUNT = 28000;
 
-  for (let i = 0; i < particlesCount; i++) {
+function createRingAttributes() {
+  const pos = new Float32Array(PARTICLES_COUNT * 3);
+  const col = new Float32Array(PARTICLES_COUNT * 3);
+  const rnd = new Float32Array(PARTICLES_COUNT);
+
+  for (let i = 0; i < PARTICLES_COUNT; i++) {
     const angle = Math.random() * Math.PI * 2;
     const rDist = Math.pow(Math.random(), 1.5);
     const radius = 2.2 + rDist * 2.2;
@@ -158,11 +159,17 @@ const [ringPositions, ringColors, ringRandoms] = (() => {
     rnd[i] = Math.random();
   }
   return [pos, col, rnd];
-})();
+}
 
 function ParticleRing({ ringState, massiveAsteroidsRef, reducedMotion }) {
   const pointsRef = useRef(null);
   const materialRef = useRef(null);
+  const [ringPositions, ringColors, ringRandoms] = useMemo(
+    () => createRingAttributes(),
+    []
+  );
+  const invMatRef = useRef(null);
+  const astVecRef = useRef(null);
   const uniformsRef = useRef({
     uProgress: { value: ringState === "visible" ? 1.0 : 0.0 },
     uAsteroids: { value: new Float32Array(75 * 4) },
@@ -254,21 +261,24 @@ function ParticleRing({ ringState, massiveAsteroidsRef, reducedMotion }) {
       }
       pointsRef.current.updateMatrix();
 
-      const invMat = new THREE.Matrix4().copy(pointsRef.current.matrix).invert();
-      const localAsteroids = new Float32Array(75 * 4);
+      if (!invMatRef.current) invMatRef.current = new THREE.Matrix4();
+      if (!astVecRef.current) astVecRef.current = new THREE.Vector3();
+      const invMat = invMatRef.current.copy(pointsRef.current.matrix).invert();
+      const ast = astVecRef.current;
+      const localAsteroids = uniforms.uAsteroids.value;
+      const srcAsteroids = massiveAsteroidsRef.current;
       for (let i = 0; i < 75; i++) {
-        const ast = new THREE.Vector3(
-          massiveAsteroidsRef.current[i * 4],
-          massiveAsteroidsRef.current[i * 4 + 1],
-          massiveAsteroidsRef.current[i * 4 + 2]
+        ast.set(
+          srcAsteroids[i * 4],
+          srcAsteroids[i * 4 + 1],
+          srcAsteroids[i * 4 + 2]
         );
         ast.applyMatrix4(invMat);
         localAsteroids[i * 4] = ast.x;
         localAsteroids[i * 4 + 1] = ast.y;
         localAsteroids[i * 4 + 2] = ast.z;
-        localAsteroids[i * 4 + 3] = massiveAsteroidsRef.current[i * 4 + 3];
+        localAsteroids[i * 4 + 3] = srcAsteroids[i * 4 + 3];
       }
-      uniforms.uAsteroids.value = localAsteroids;
     }
     uniforms.time.value = reducedMotion ? 0 : state.clock.elapsedTime;
 
@@ -286,21 +296,21 @@ function ParticleRing({ ringState, massiveAsteroidsRef, reducedMotion }) {
       <bufferGeometry>
         <bufferAttribute
           attach="attributes-position"
-          count={particlesCount}
+          count={PARTICLES_COUNT}
           array={ringPositions}
           itemSize={3}
           args={[ringPositions, 3]}
         />
         <bufferAttribute
           attach="attributes-color"
-          count={particlesCount}
+          count={PARTICLES_COUNT}
           array={ringColors}
           itemSize={3}
           args={[ringColors, 3]}
         />
         <bufferAttribute
           attach="attributes-aRandom"
-          count={particlesCount}
+          count={PARTICLES_COUNT}
           array={ringRandoms}
           itemSize={1}
           args={[ringRandoms, 1]}
@@ -308,7 +318,7 @@ function ParticleRing({ ringState, massiveAsteroidsRef, reducedMotion }) {
       </bufferGeometry>
       <pointsMaterial
         ref={materialRef}
-        size={0.012}
+        size={0.015}
         vertexColors
         transparent
         opacity={0.85}
@@ -549,7 +559,7 @@ export function LunarGravityScene({ autoStartRing = false, portraitScale = true 
   };
 
   return (
-    <Canvas shadows camera={{ position: [0, 4.6, 12.2], fov: 46 }} dpr={[1, 2]}>
+    <Canvas shadows camera={{ position: [0, 4.6, 12.2], fov: 46 }} dpr={[1, 1.5]}>
       <ResponsiveLunarCamera portraitScale={portraitScale} />
 
       {/* Self-contained studio Lightformer environment (zero external HDR CDN dependency) */}
@@ -576,7 +586,7 @@ export function LunarGravityScene({ autoStartRing = false, portraitScale = true 
         intensity={1.65}
         color="#ffffff"
         castShadow
-        shadow-mapSize={[1024, 1024]}
+        shadow-mapSize={[512, 512]}
       />
       <directionalLight position={[-5, -3, -5]} intensity={0.22} color="#4a90e2" />
 

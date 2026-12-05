@@ -1,14 +1,48 @@
-import { useState } from "react";
+import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { ArrowUpRight, LayoutGrid, Orbit, Code2 } from "lucide-react";
-import ProjectSolarSystem3D from "../components/ProjectSolarSystem3D";
 import CodeSnippetBox from "../components/CodeSnippetBox";
 import { projects } from "../data/content";
 
+const LazyProjectSolarSystem3D = lazy(
+  () => import("../components/ProjectSolarSystem3D")
+);
+
+function SolarFallback() {
+  return (
+    <div className="flex h-[540px] w-full items-center justify-center rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] font-mono text-xs uppercase tracking-wider text-[var(--color-muted)]">
+      Initializing 3D orbit canvas...
+    </div>
+  );
+}
+
 export default function Projects({ onSelectProject }) {
   const [viewMode, setViewMode] = useState("solar");
+  const [canvasReady, setCanvasReady] = useState(false);
+  const sectionRef = useRef(null);
+
+  useEffect(() => {
+    if (canvasReady || viewMode !== "solar") return;
+    const node = sectionRef.current;
+    if (!node || typeof IntersectionObserver === "undefined") {
+      const id = requestAnimationFrame(() => setCanvasReady(true));
+      return () => cancelAnimationFrame(id);
+    }
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setCanvasReady(true);
+          io.disconnect();
+        }
+      },
+      { rootMargin: "650px" }
+    );
+    io.observe(node);
+    return () => io.disconnect();
+  }, [canvasReady, viewMode]);
 
   return (
     <section
+      ref={sectionRef}
       id="work"
       className="border-t border-[var(--color-border)] bg-[var(--color-background)] px-4 py-20 sm:px-8 sm:py-28 text-[var(--color-foreground)]"
     >
@@ -60,7 +94,13 @@ export default function Projects({ onSelectProject }) {
 
         <div className="mt-10">
           {viewMode === "solar" ? (
-            <ProjectSolarSystem3D />
+            canvasReady ? (
+              <Suspense fallback={<SolarFallback />}>
+                <LazyProjectSolarSystem3D />
+              </Suspense>
+            ) : (
+              <SolarFallback />
+            )
           ) : (
             <div className="divide-y divide-[var(--color-border)] border-y border-[var(--color-border)]">
               {projects.map((p) => (

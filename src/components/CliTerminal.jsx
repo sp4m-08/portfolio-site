@@ -82,7 +82,7 @@ export default function CliTerminal({ isOpen, onClose }) {
   projects       List 5 full-stack & embedded projects
   skills         Show languages, protocols & databases
   experience     Review 4 engineering internships
-  patents        Show 2 Indian Patent Applications
+  patents        Show 2 Indian Patent Publications
   theme          Toggle light/dark theme (or: theme light | theme dark)
   contact        Show email, GitHub, LinkedIn & LeetCode
   clear          Reset terminal output

@@ -137,7 +137,7 @@ export default function ProjectSolarSystem3D({ onSelectProject }) {
       powerPreference: "high-performance",
     });
     renderer.setSize(width, height);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
 
     const state = sceneStateRef.current;
     state.scene = scene;
@@ -335,6 +335,7 @@ export default function ProjectSolarSystem3D({ onSelectProject }) {
     }, { rootMargin: "140px" });
     observer.observe(container);
 
+    let lastHoveredIdx = -1;
     let reqId;
     const animate = () => {
       reqId = requestAnimationFrame(animate);
@@ -364,21 +365,26 @@ export default function ProjectSolarSystem3D({ onSelectProject }) {
         });
       }
 
-      if (!state.isDragging && !state.isZoomed) {
+      if (!state.isDragging && !state.isZoomed && state.mouse.x > -2) {
         state.raycaster.setFromCamera(state.mouse, camera);
         const intersects = state.raycaster.intersectObjects(planets, true);
+        let nextProj = null;
+        let nextIdx = -1;
         if (intersects.length > 0) {
           let hitMesh = intersects[0].object;
           while (hitMesh && !hitMesh.userData.project && hitMesh.parent) hitMesh = hitMesh.parent;
           if (hitMesh?.userData?.project) {
-            canvas.style.cursor = "pointer";
-            setHoveredProject(hitMesh.userData.project);
-            hitMesh.scale.setScalar(1.22);
+            nextProj = hitMesh.userData.project;
+            nextIdx = hitMesh.userData.index;
           }
-        } else {
-          canvas.style.cursor = state.isDragging ? "grabbing" : "grab";
-          setHoveredProject(null);
-          planets.forEach((p) => p.scale.setScalar(1.0));
+        }
+        if (nextIdx !== lastHoveredIdx) {
+          lastHoveredIdx = nextIdx;
+          canvas.style.cursor = nextProj ? "pointer" : "grab";
+          setHoveredProject(nextProj);
+          planets.forEach((p, idx) =>
+            p.scale.setScalar(idx === nextIdx ? 1.22 : 1.0)
+          );
         }
       }
 

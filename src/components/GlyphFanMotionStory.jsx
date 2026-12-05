@@ -1,7 +1,12 @@
 import * as React from "react";
 import { motionArtifacts, profile, projects, verifiedRecords } from "../data/content";
 import { ArtifactMotif, InlineSentenceMark } from "./ArtifactCardArtwork";
-import { LunarGravityScene } from "./ui/lunar-gravity-card";
+
+const LazyLunarGravityScene = React.lazy(() =>
+  import("./ui/lunar-gravity-card").then((m) => ({
+    default: m.LunarGravityScene,
+  }))
+);
 
 /* Glyph Fan Motion Story adapted for Saunok Roy:
    1. Intro: pixel paper plane lands; pixel icons pop in and morph letter-by-letter into "Saunok Roy".
@@ -282,6 +287,7 @@ export default function GlyphFanMotionStory({
   const [skyRingStarted, setSkyRingStarted] = React.useState(false);
   const [skyInteractive, setSkyInteractive] = React.useState(false);
   const skyActiveRef = React.useRef(false);
+  const skyPrefetchedRef = React.useRef(false);
   const skyRingRef = React.useRef(false);
   const skyInteractiveRef = React.useRef(false);
 
@@ -639,6 +645,10 @@ export default function GlyphFanMotionStory({
       });
 
       /* chip -> full-screen sky panel with live Lunar Gravity 3D Moon + ring */
+      if (u > 0.8 && !skyPrefetchedRef.current) {
+        skyPrefetchedRef.current = true;
+        void import("./ui/lunar-gravity-card");
+      }
       const e3 = ease(smooth(3.45, 4.15, u));
       const shouldActivateSky = u > 3.2 && u < 6.15;
       if (shouldActivateSky !== skyActiveRef.current) {
@@ -933,7 +943,19 @@ export default function GlyphFanMotionStory({
                   </div>
                   <div className="gf-dev-viewport">
                     {skyActive && (
-                      <LunarGravityScene autoStartRing={skyRingStarted} portraitScale />
+                      <React.Suspense
+                        fallback={
+                          <div
+                            className="h-full w-full bg-[#090d16]"
+                            aria-hidden="true"
+                          />
+                        }
+                      >
+                        <LazyLunarGravityScene
+                          autoStartRing={skyRingStarted}
+                          portraitScale
+                        />
+                      </React.Suspense>
                     )}
                     <span className="gf-devscreen" />
                   </div>

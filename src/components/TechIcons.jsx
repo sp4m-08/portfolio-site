@@ -364,7 +364,7 @@ export function TechIcon({ name, className = "w-5 h-5", size = 20 }) {
           <line x1="7" y1="10" x2="7" y2="14" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
           <line x1="11" y1="9" x2="11" y2="15" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
           <line x1="15" y1="11" x2="15" y2="13" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-          <circle cx="18" cy="12" r="1" fill="var(--color-lime)" />
+          <circle cx="18" cy="12" r="1" fill="var(--color-accent)" />
         </svg>
       );
 
@@ -391,7 +391,7 @@ export function TechIcon({ name, className = "w-5 h-5", size = 20 }) {
 
     default:
       return (
-        <span className="font-mono text-xs font-bold text-lime uppercase">
+        <span className="font-mono text-xs font-bold text-[var(--color-accent)] uppercase">
           {name?.slice(0, 2) || "•"}
         </span>
       );

@@ -1,108 +1,142 @@
-import { MapPin } from "lucide-react";
+import RotatingFlavorSlider from "../components/ui/rotating-flavor-slider";
 import { education, experience, leadership } from "../data/content";
 
+const EXPERIENCE_META = [
+  {
+    name: "svnt",
+    labelTitle: "SVNT INFOTECH",
+    color: "#172A4D",
+    labelColor: "#2563EB",
+    description:
+      "Built RESTful Node/Express + PostgreSQL telemetry APIs and React fault visualization across 50+ client sites, shipped a Python/CustomTkinter AMC desktop app, and engineered a HiveMQ MQTT field-to-cloud pipeline.",
+    tags: [
+      "Node/Express + PostgreSQL",
+      "50+ Client Sites",
+      "HiveMQ MQTT",
+      "Python / CustomTkinter",
+    ],
+  },
+  {
+    name: "schneider",
+    labelTitle: "SCHNEIDER",
+    color: "#123A2E",
+    labelColor: "#047857",
+    description:
+      "Integrated condition-based monitoring via PowerLogic HeatTag sensors over Modbus TCP/IP, diagnosing faults with multimeter and oscilloscope analysis to cut downtime by 30%, plus PLC ladder-logic state machines.",
+    tags: [
+      "PowerLogic HeatTag",
+      "Modbus TCP/IP",
+      "30% Less Downtime",
+      "PLC Ladder Logic",
+    ],
+  },
+  {
+    name: "kalkini",
+    labelTitle: "KALKINI",
+    color: "#2C1F4A",
+    labelColor: "#6D28D9",
+    description:
+      "Built and deployed production RESTful payment APIs (Node/Express + PrismaDB/MongoDB) with structured error logging, and integrated payment and booking workflows into the React frontend to reduce booking errors.",
+    tags: [
+      "Node/Express APIs",
+      "PrismaDB / MongoDB",
+      "Payment Flows",
+      "React Frontend",
+    ],
+  },
+  {
+    name: "xibotix",
+    labelTitle: "XIBOTIX",
+    color: "#422019",
+    labelColor: "#C2410C",
+    description:
+      "Designed embedded C firmware for a mission-critical therapeutic device covering sensor interfacing and real-time data acquisition, and cut battery drain with an LM2596S buck converter and TP4056 Li-Ion charger.",
+    tags: [
+      "Embedded C Firmware",
+      "Real-Time Acquisition",
+      "LM2596S Buck",
+      "TP4056 Li-Ion",
+    ],
+  },
+];
+
 export default function Experience() {
+  const internSlides = experience.map((item, idx) => {
+    const meta = EXPERIENCE_META[idx] || {};
+    return {
+      trackNo: String(idx + 1).padStart(2, "0"),
+      name: meta.name || item.company.toLowerCase().split(" ")[0],
+      labelTitle: meta.labelTitle || item.company,
+      title: item.role,
+      company: item.company,
+      period: item.period,
+      location: item.location,
+      description: meta.description || item.points[0],
+      points: meta.tags || [],
+      color: meta.color || "#172A4D",
+      labelColor: meta.labelColor || "#2563EB",
+      alt: `${item.role} at ${item.company} vinyl record disc`,
+    };
+  });
+
+  const leadershipSlide = {
+    trackNo: String(internSlides.length + 1).padStart(2, "0"),
+    name: "iste-vit",
+    labelTitle: "ISTE-VIT",
+    title: leadership.role,
+    company: leadership.org,
+    period: leadership.period,
+    location: leadership.location,
+    description:
+      "Led the IoT domain (50+ members) supervising 12+ projects, directed technical execution for an IoT workshop with 200+ participants, and hosted a React.js + Firebase Smart Room Monitoring webinar.",
+    points: [
+      "50+ Members",
+      "12+ IoT Projects",
+      "200+ Workshop Attendees",
+      "React.js + Firebase",
+    ],
+    color: "#1E293B",
+    labelColor: "#1D4ED8",
+    alt: `${leadership.role} at ${leadership.org} vinyl record disc`,
+  };
+
+  const primaryEdu = education[0];
+  const secondaryEdu = education[1];
+  const educationSlide = {
+    trackNo: String(internSlides.length + 2).padStart(2, "0"),
+    name: "vit ece",
+    labelTitle: "VIT ECE",
+    title: primaryEdu.degree,
+    company: primaryEdu.school,
+    period: primaryEdu.period,
+    location: primaryEdu.location,
+    description: `${primaryEdu.detail}. Preceded by ${secondaryEdu.school} (${secondaryEdu.degree}: ${secondaryEdu.detail}, ${secondaryEdu.period}).`,
+    points: [
+      primaryEdu.detail,
+      secondaryEdu.detail,
+      "Electronics & Communication",
+    ],
+    color: "#183042",
+    labelColor: "#0369A1",
+    alt: `${primaryEdu.school} education vinyl record disc`,
+  };
+
+  const slides = [...internSlides, leadershipSlide, educationSlide];
+
   return (
     <section
       id="experience"
-      className="border-t border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-20 sm:px-8 sm:py-28 text-[var(--color-foreground)]"
+      aria-label="Experience, leadership, and education"
+      className="scroll-mt-0 relative w-full"
     >
-      <div className="mx-auto max-w-7xl">
-        <div className="max-w-2xl">
-          <h2 className="text-[clamp(2rem,4.5vw,3.6rem)] font-semibold tracking-[-0.03em] leading-[1.06]">
-            Experience &amp; Academics
-          </h2>
-          <p className="mt-3 text-base leading-relaxed text-[var(--color-muted)]">
-            Four engineering internships across industrial monitoring, MQTT telemetry pipelines, payment APIs, and embedded firmware.
-          </p>
-        </div>
-
-        {/* Chronological Internship Ledger */}
-        <div className="mt-12 divide-y divide-[var(--color-border)] border-y border-[var(--color-border)]">
-          {experience.map((exp) => (
-            <article
-              key={`${exp.company}-${exp.period}`}
-              className="grid gap-6 py-8 md:grid-cols-[0.42fr_1fr] md:gap-12"
-            >
-              <div>
-                <p className="font-mono text-xs font-semibold uppercase tracking-wider text-[var(--color-accent)]">
-                  {exp.period}
-                </p>
-                <h3 className="mt-2 text-lg font-semibold">{exp.company}</h3>
-                <p className="mt-1 inline-flex items-center gap-1.5 font-mono text-xs text-[var(--color-muted)]">
-                  <MapPin size={12} aria-hidden="true" />
-                  <span>{exp.location}</span>
-                </p>
-              </div>
-
-              <div>
-                <h4 className="text-xl sm:text-2xl font-semibold tracking-tight">
-                  {exp.role}
-                </h4>
-                <ul className="mt-4 space-y-2.5 text-sm sm:text-base leading-relaxed text-[var(--color-muted)]">
-                  {exp.points.map((pt, idx) => (
-                    <li key={idx} className="flex gap-3">
-                      <span
-                        className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--color-accent)]"
-                        aria-hidden="true"
-                      />
-                      <span>{pt}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </article>
-          ))}
-        </div>
-
-        {/* Leadership & Education Asymmetric Split */}
-        <div className="mt-16 grid gap-10 lg:grid-cols-[1.15fr_1fr]">
-          <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-background)] p-6 sm:p-8">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--color-border)] pb-4">
-              <div>
-                <h3 className="text-xl font-semibold">{leadership.role}</h3>
-                <p className="mt-0.5 font-mono text-xs text-[var(--color-muted)]">
-                  {leadership.org} · {leadership.location}
-                </p>
-              </div>
-              <span className="font-mono text-xs font-medium text-[var(--color-accent)]">
-                {leadership.period}
-              </span>
-            </div>
-
-            <ul className="mt-5 space-y-3 text-sm sm:text-base leading-relaxed text-[var(--color-muted)]">
-              {leadership.points.map((pt, idx) => (
-                <li key={idx} className="flex gap-3">
-                  <span
-                    className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--color-accent)]"
-                    aria-hidden="true"
-                  />
-                  <span>{pt}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <div className="flex flex-col justify-between gap-4">
-            {education.map((ed) => (
-              <article
-                key={ed.school}
-                className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-background)] p-6"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-xs text-[var(--color-muted)]">
-                  <span>{ed.period}</span>
-                  <span>{ed.location}</span>
-                </div>
-                <h3 className="mt-2 text-lg font-semibold">{ed.school}</h3>
-                <p className="mt-1 text-sm text-[var(--color-muted)]">{ed.degree}</p>
-                <p className="mt-3 font-mono text-xs font-semibold text-[var(--color-accent)]">
-                  {ed.detail}
-                </p>
-              </article>
-            ))}
-          </div>
-        </div>
-      </div>
+      <RotatingFlavorSlider
+        slides={slides}
+        turn={90}
+        scrollPerSlide={0.85}
+        height="100svh"
+        ariaLabel="Experience, leadership, and education vinyl record slider"
+        ringAriaLabel="Select an experience or education track"
+      />
     </section>
   );
 }

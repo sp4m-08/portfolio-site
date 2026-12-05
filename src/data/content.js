@@ -206,7 +206,7 @@ export const patents = [
     id: "patent-fall",
     title:
       "Decentralized Assistive Safety System for Fall Detection and Health Monitoring",
-    status: "Indian Patent Application IN202641056092 A1",
+    status: "Indian Patent Publication IN202641056092 A1",
     role: "Co-Inventor",
     date: "May 2026",
     description:
@@ -215,7 +215,7 @@ export const patents = [
   {
     id: "patent-bot",
     title: "AI-Powered Smart Home Cleaning Bot with IoT Hazard Monitoring",
-    status: "Indian Patent Application IN202641076774 A1",
+    status: "Indian Patent Publication IN202641076774 A1",
     role: "Co-Inventor",
     date: "Jul 2026",
     description:
