@@ -1,6 +1,7 @@
 import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { ArrowUpRight, LayoutGrid, Orbit, Code2 } from "lucide-react";
 import CodeSnippetBox from "../components/CodeSnippetBox";
+import { InteractiveGrid } from "../components/ui/interactive-grid";
 import { projects } from "../data/content";
 
 const LazyProjectSolarSystem3D = lazy(
@@ -44,9 +45,13 @@ export default function Projects({ onSelectProject }) {
     <section
       ref={sectionRef}
       id="work"
-      className="border-t border-[var(--color-border)] bg-[var(--color-background)] px-4 py-20 sm:px-8 sm:py-28 text-[var(--color-foreground)]"
+      className="relative overflow-hidden border-t border-[var(--color-border)] bg-[var(--color-background)] px-4 py-20 sm:px-8 sm:py-28 text-[var(--color-foreground)]"
     >
-      <div className="mx-auto max-w-7xl">
+      <InteractiveGrid
+        cellSize={52}
+        className="z-0 [mask-image:radial-gradient(760px_circle_at_50%_22%,white_20%,transparent_86%)]"
+      />
+      <div className="relative z-10 mx-auto max-w-7xl">
         <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <h2 className="text-[clamp(2rem,4.5vw,3.6rem)] font-semibold tracking-[-0.03em] leading-[1.06]">

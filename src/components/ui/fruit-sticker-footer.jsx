@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { TechIcon } from "../TechIcons";
+import { InteractiveGrid } from "./interactive-grid";
 
 const SCRIPT_STROKE = 34;
 const SCRIPT_TOP = -230;
@@ -1032,6 +1033,10 @@ export default function FruitStickerFooter({
       onPointerLeave={onPointerLeave}
     >
       <style>{CSS}</style>
+      <InteractiveGrid
+        cellSize={44}
+        className="z-0 [mask-image:radial-gradient(640px_circle_at_50%_42%,white_20%,transparent_86%)]"
+      />
       <div className="fsf-stage" onMouseDown={noSelect} onDoubleClick={tidy}>
         <div ref={clusterRef} className="fsf-cluster">
           {stickers.map((s, i) => (s.behind ? sticker(s, i) : null))}

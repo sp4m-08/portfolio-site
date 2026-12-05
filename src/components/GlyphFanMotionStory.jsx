@@ -1,6 +1,7 @@
 import * as React from "react";
 import { motionArtifacts, profile, projects, verifiedRecords } from "../data/content";
 import { ArtifactMotif, InlineSentenceMark } from "./ArtifactCardArtwork";
+import { InteractiveGrid } from "./ui/interactive-grid";
 
 const LazyLunarGravityScene = React.lazy(() =>
   import("./ui/lunar-gravity-card").then((m) => ({
@@ -866,6 +867,10 @@ export default function GlyphFanMotionStory({
       {/* Scenes 1-4: Theme-adaptive Stage (Light archival or Dark carbon) */}
       <section className="gf-trackA" id="gf-top" aria-label="Introduction and interactive project fan">
         <div className="gf-stageA">
+          <InteractiveGrid
+            cellSize={48}
+            className="z-0 [mask-image:radial-gradient(680px_circle_at_center,white_30%,transparent_88%)]"
+          />
           <h1 className="gf-h1" aria-label={headline}>
             <span className="gf-h1row" aria-hidden="true">
               {chars.map((c, i) => {

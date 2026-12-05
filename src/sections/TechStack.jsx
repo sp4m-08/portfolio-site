@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { TechIcon } from "../components/TechIcons";
 import { CoverflowCarousel } from "../components/ui/coverflow-carousel";
+import { InteractiveGrid } from "../components/ui/interactive-grid";
 import { skills } from "../data/content";
 
 const STACK_SLIDES = [
@@ -150,9 +151,13 @@ export default function TechStack() {
   return (
     <section
       id="stack"
-      className="border-t border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-20 sm:px-8 sm:py-28 text-[var(--color-foreground)]"
+      className="relative overflow-hidden border-t border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-20 sm:px-8 sm:py-28 text-[var(--color-foreground)]"
     >
-      <div className="mx-auto max-w-7xl">
+      <InteractiveGrid
+        cellSize={48}
+        className="z-0 [mask-image:radial-gradient(780px_circle_at_50%_38%,white_20%,transparent_86%)]"
+      />
+      <div className="relative z-10 mx-auto max-w-7xl">
         <div>
           <h2 className="text-[clamp(2rem,4.5vw,3.6rem)] font-semibold tracking-[-0.03em] leading-[1.06]">
             Technical Stack
