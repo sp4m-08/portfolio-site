@@ -1,8 +1,11 @@
-import { Suspense, lazy, useEffect, useState } from "react";
+import { Suspense, lazy, useEffect, useRef, useState } from "react";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ThemeProvider } from "./context/ThemeContext";
 import SiteHeader from "./components/SiteHeader";
 import GlyphFanMotionStory from "./components/GlyphFanMotionStory";
-import FlowArt, { FlowSection } from "./components/ui/story-scroll";
+
+gsap.registerPlugin(ScrollTrigger);
 
 const Projects = lazy(() => import("./sections/Projects"));
 const Experience = lazy(() => import("./sections/Experience"));
@@ -27,6 +30,7 @@ function SectionPlaceholder({ tall = false }) {
 function PortfolioShell() {
   const [isCliOpen, setIsCliOpen] = useState(false);
   const [selectedProject, setSelectedProject] = useState(null);
+  const mainRef = useRef(null);
 
   useEffect(() => {
     const handleKeyDown = (e) => {
@@ -63,64 +67,54 @@ function PortfolioShell() {
     return () => clearTimeout(timer);
   }, []);
 
+  // Keep nested ScrollTrigger runways synced as lazy sections resolve or resize
+  useEffect(() => {
+    const el = mainRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    let rafId = 0;
+    const ro = new ResizeObserver(() => {
+      if (rafId) cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(() => {
+        ScrollTrigger.refresh();
+        rafId = 0;
+      });
+    });
+    ro.observe(el);
+    return () => {
+      ro.disconnect();
+      if (rafId) cancelAnimationFrame(rafId);
+    };
+  }, []);
+
   return (
     <div className="min-h-screen bg-[var(--color-background)] text-[var(--color-foreground)] font-sans antialiased">
       <SiteHeader onOpenCli={() => setIsCliOpen(true)} />
 
-      <main className="relative w-full">
+      <main ref={mainRef} className="relative w-full">
         <GlyphFanMotionStory
           onSelectProject={(proj) => setSelectedProject(proj)}
           onOpenCli={() => setIsCliOpen(true)}
         />
-
-        <FlowArt aria-label="Portfolio sections transition">
-          <FlowSection bare>
-            <Suspense fallback={<SectionPlaceholder tall />}>
-              <Projects onSelectProject={(proj) => setSelectedProject(proj)} />
-            </Suspense>
-          </FlowSection>
-          <FlowSection
-            bare
-            innerClassName="shadow-[0_-24px_60px_-15px_rgba(0,0,0,0.2)]"
-          >
-            <Suspense fallback={<SectionPlaceholder tall />}>
-              <Experience />
-            </Suspense>
-          </FlowSection>
-          <FlowSection
-            bare
-            innerClassName="shadow-[0_-24px_60px_-15px_rgba(0,0,0,0.2)]"
-          >
-            <Suspense fallback={<SectionPlaceholder tall />}>
-              <Patents />
-            </Suspense>
-          </FlowSection>
-          <FlowSection
-            bare
-            innerClassName="shadow-[0_-24px_60px_-15px_rgba(0,0,0,0.2)]"
-          >
-            <Suspense fallback={<SectionPlaceholder />}>
-              <TechStack />
-            </Suspense>
-          </FlowSection>
-          <FlowSection
-            bare
-            innerClassName="shadow-[0_-24px_60px_-15px_rgba(0,0,0,0.2)]"
-          >
-            <Suspense fallback={<SectionPlaceholder />}>
-              <Contact />
-            </Suspense>
-          </FlowSection>
-          <FlowSection
-            bare
-            innerClassName="shadow-[0_-24px_60px_-15px_rgba(0,0,0,0.2)]"
-          >
-            <Suspense fallback={<SectionPlaceholder />}>
-              <Footer onOpenCli={() => setIsCliOpen(true)} />
-            </Suspense>
-          </FlowSection>
-        </FlowArt>
+        <Suspense fallback={<SectionPlaceholder tall />}>
+          <Projects onSelectProject={(proj) => setSelectedProject(proj)} />
+        </Suspense>
+        <Suspense fallback={<SectionPlaceholder tall />}>
+          <Experience />
+        </Suspense>
+        <Suspense fallback={<SectionPlaceholder tall />}>
+          <Patents />
+        </Suspense>
+        <Suspense fallback={<SectionPlaceholder />}>
+          <TechStack />
+        </Suspense>
+        <Suspense fallback={<SectionPlaceholder />}>
+          <Contact />
+        </Suspense>
       </main>
+
+      <Suspense fallback={<SectionPlaceholder />}>
+        <Footer onOpenCli={() => setIsCliOpen(true)} />
+      </Suspense>
 
       {selectedProject && (
         <Suspense fallback={null}>
