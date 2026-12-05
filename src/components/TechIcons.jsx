@@ -1,5 +1,3 @@
-import React from "react";
-
 export function TechIcon({ name, className = "w-5 h-5", size = 20 }) {
   const iconProps = {
     width: size,

@@ -1,199 +1,129 @@
-import { useRef, useState } from "react";
-import SectionCounter from "../components/SectionCounter";
-import ArrowButton from "../components/ArrowButton";
-import RevealHeading from "../components/RevealHeading";
+import { useState } from "react";
+import { ArrowUpRight, LayoutGrid, Orbit, Code2 } from "lucide-react";
 import ProjectSolarSystem3D from "../components/ProjectSolarSystem3D";
+import CodeSnippetBox from "../components/CodeSnippetBox";
 import { projects } from "../data/content";
-import { useGsapReveal } from "../hooks/useGsapReveal";
-import { useTilt } from "../hooks/useTilt";
-import { useTypewriterReveal } from "../hooks/useScrambleText";
-import { Orbit, LayoutGrid, Sparkles } from "lucide-react";
 
-function CodeWindow({ lines }) {
-  if (!lines || lines.length === 0) return null;
-  return (
-    <div className="code-window">
-      <div className="flex items-center gap-1.5 px-4 py-3">
-        <span className="h-2.5 w-2.5 rounded-full bg-[#3a3f45]" />
-        <span className="h-2.5 w-2.5 rounded-full bg-[#3a3f45]" />
-        <span className="h-2.5 w-2.5 rounded-full bg-[#3a3f45]" />
-      </div>
-      <div className="px-5 pb-5">
-        {lines.map(([text, kind], i) => (
-          <div
-            key={i}
-            className={`code-line ${
-              kind === "comment"
-                ? "code-line--comment"
-                : kind === "dim"
-                  ? "code-line--dim"
-                  : kind === "accent"
-                    ? "code-line--accent"
-                    : ""
-            }`}
-          >
-            {text}
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function ProjectCard({ p }) {
-  const tiltRef = useTilt({ max: 6, scale: 1.015 });
+export default function Projects({ onSelectProject }) {
+  const [viewMode, setViewMode] = useState("solar");
 
   return (
-    <article
-      ref={tiltRef}
-      className="project-card card relative overflow-hidden"
-      data-gsap-reveal
-      style={{ transformStyle: "preserve-3d" }}
+    <section
+      id="work"
+      className="border-t border-[var(--color-border)] bg-[var(--color-background)] px-4 py-20 sm:px-8 sm:py-28 text-[var(--color-foreground)]"
     >
-      {/* Tilt glare */}
-      <div data-glare className="tilt-glare" aria-hidden="true" />
-
-      <div className="grid gap-8 p-6 sm:p-8 lg:grid-cols-[1.2fr_1fr] lg:gap-12 lg:p-12">
-        {/* Text side */}
-        <div
-          className="flex flex-col"
-          style={{ transform: "translateZ(24px)" }}
-        >
-          <div className="flex items-center justify-between gap-4">
-            <span className="font-mono text-sm text-graphite">{p.index}</span>
-            <span className="font-mono text-[0.72rem] uppercase tracking-widest text-graphite">
-              {p.date}
-            </span>
-          </div>
-
-          <h3 className="mt-6 text-2xl font-medium leading-snug text-ink sm:text-3xl dark:text-bone">
-            {p.title}
-          </h3>
-
-          <p className="mt-4 max-w-xl leading-relaxed text-ink/70 dark:text-bone/70">
-            {p.description}
-          </p>
-
-          <div className="mt-6 flex flex-wrap gap-2">
-            {p.tags.map((t) => (
-              <span key={t} className="skill-chip">
-                {t}
-              </span>
-            ))}
-          </div>
-
-          <div className="mt-8 flex items-center gap-4">
-            <ArrowButton
-              href={p.github}
-              label="View code"
-              ariaLabel={`View ${p.title} on GitHub`}
-            />
-            {p.live && (
-              <ArrowButton
-                href={p.live}
-                label="Live demo"
-                ariaLabel={`View ${p.title} live demo`}
-              />
-            )}
-          </div>
-        </div>
-
-        {/* Code window side */}
-        <div
-          className="flex items-center"
-          style={{ transform: "translateZ(12px)" }}
-        >
-          <CodeWindow lines={p.code} />
-        </div>
-      </div>
-    </article>
-  );
-}
-
-export default function Projects() {
-  const sectionRef = useRef(null);
-  const [viewMode, setViewMode] = useState("solar"); // "solar" | "cards"
-  const headlineRef = useTypewriterReveal("Selected Work", { duration: 0.8 });
-
-  useGsapReveal(
-    {
-      selector: ".project-card",
-      style: "blur",
-      stagger: 0.15,
-      start: "top 80%",
-    },
-    sectionRef,
-  );
-
-  return (
-    <section id="work" ref={sectionRef} className="px-5 py-28 sm:px-8">
-      <div className="mx-auto max-w-6xl">
-        <SectionCounter number={1} label="Projects" />
-
-        <div className="mt-6 flex flex-col sm:flex-row sm:items-end justify-between gap-6">
+      <div className="mx-auto max-w-7xl">
+        <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <h2
-              ref={headlineRef}
-              className="text-[clamp(2.2rem,5vw,4rem)] font-bold leading-[1.05] tracking-tight text-bone font-sans"
-            >
+            <h2 className="text-[clamp(2rem,4.5vw,3.6rem)] font-semibold tracking-[-0.03em] leading-[1.06]">
               Selected Work
             </h2>
-            <p className="mt-2 font-mono text-sm text-graphite">
-              Explore 5 full-stack &amp; firmware systems orbiting in 3D
+            <p className="mt-3 max-w-xl text-base leading-relaxed text-[var(--color-muted)]">
+              Five hardware and distributed systems projects spanning ESP32 FreeRTOS firmware, computer vision, and Go or Node backends.
             </p>
           </div>
 
-          {/* View Mode Switcher: 3D Solar System vs Classic Cards */}
-          <div className="flex items-center gap-2">
-            <div className="flex items-center p-1 rounded-2xl border border-bone/15 bg-bone/[0.04] backdrop-blur-xl">
-              <button
-                type="button"
-                onClick={() => setViewMode("solar")}
-                className={`flex items-center gap-2 px-4 py-2 rounded-xl font-mono text-xs transition-all duration-200 ${
-                  viewMode === "solar"
-                    ? "bg-lime text-ink font-semibold shadow-[0_0_15px_rgba(198,244,50,0.3)]"
-                    : "text-graphite hover:text-bone"
-                }`}
-              >
-                <Orbit size={14} />
-                <span>3D Solar System</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setViewMode("cards")}
-                className={`flex items-center gap-2 px-4 py-2 rounded-xl font-mono text-xs transition-all duration-200 ${
-                  viewMode === "cards"
-                    ? "bg-lime text-ink font-semibold shadow-[0_0_15px_rgba(198,244,50,0.3)]"
-                    : "text-graphite hover:text-bone"
-                }`}
-              >
-                <LayoutGrid size={14} />
-                <span>Classic Cards</span>
-              </button>
-            </div>
-
-            <a
-              href="https://github.com/sp4m-08"
-              target="_blank"
-              rel="noreferrer"
-              className="hidden font-mono text-sm text-graphite underline-offset-4 hover:underline sm:inline ml-4"
+          {/* View Mode Switcher */}
+          <div
+            role="group"
+            aria-label="Project display mode"
+            className="inline-flex w-fit rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-1"
+          >
+            <button
+              type="button"
+              onClick={() => setViewMode("solar")}
+              aria-pressed={viewMode === "solar"}
+              className={`inline-flex min-h-[40px] items-center gap-2 rounded-lg px-3.5 font-mono text-xs font-medium transition-colors ${
+                viewMode === "solar"
+                  ? "bg-[var(--color-foreground)] text-[var(--color-background)]"
+                  : "text-[var(--color-muted)] hover:text-[var(--color-foreground)]"
+              }`}
             >
-              all projects &rarr;
-            </a>
+              <Orbit size={14} aria-hidden="true" />
+              <span>3D Orbit</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode("index")}
+              aria-pressed={viewMode === "index"}
+              className={`inline-flex min-h-[40px] items-center gap-2 rounded-lg px-3.5 font-mono text-xs font-medium transition-colors ${
+                viewMode === "index"
+                  ? "bg-[var(--color-foreground)] text-[var(--color-background)]"
+                  : "text-[var(--color-muted)] hover:text-[var(--color-foreground)]"
+              }`}
+            >
+              <LayoutGrid size={14} aria-hidden="true" />
+              <span>Index</span>
+            </button>
           </div>
         </div>
 
-        {/* --- Content Render --- */}
-        <div className="mt-14">
+        <div className="mt-10">
           {viewMode === "solar" ? (
-            <div className="animate-in fade-in zoom-in-95 duration-500">
-              <ProjectSolarSystem3D />
-            </div>
+            <ProjectSolarSystem3D />
           ) : (
-            <div className="space-y-8 animate-in fade-in duration-300">
+            <div className="divide-y divide-[var(--color-border)] border-y border-[var(--color-border)]">
               {projects.map((p) => (
-                <ProjectCard key={p.index} p={p} />
+                <article
+                  key={p.id}
+                  className="grid gap-8 py-10 lg:grid-cols-[1.15fr_1fr] lg:gap-12"
+                >
+                  <div className="flex flex-col justify-between">
+                    <div>
+                      <div className="flex items-center gap-4 font-mono text-xs text-[var(--color-muted)]">
+                        <span className="font-semibold text-[var(--color-accent)]">
+                          {p.index}
+                        </span>
+                        <span>{p.category}</span>
+                        <span>{p.date}</span>
+                      </div>
+
+                      <h3 className="mt-3 text-2xl sm:text-3xl font-semibold tracking-tight leading-snug">
+                        {p.title}
+                      </h3>
+
+                      <p className="mt-3 max-w-2xl text-base leading-relaxed text-[var(--color-muted)]">
+                        {p.description}
+                      </p>
+
+                      <div className="mt-5 flex flex-wrap gap-2">
+                        {p.tags.map((t) => (
+                          <span
+                            key={t}
+                            className="rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 py-1 font-mono text-xs"
+                          >
+                            {t}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="mt-7 flex flex-wrap items-center gap-3">
+                      <button
+                        type="button"
+                        onClick={() => onSelectProject?.(p)}
+                        className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-[var(--color-foreground)] px-4 text-sm font-semibold text-[var(--color-background)] transition-transform hover:-translate-y-0.5"
+                      >
+                        <Code2 size={15} aria-hidden="true" />
+                        <span>Inspect details</span>
+                      </button>
+
+                      <a
+                        href={p.github}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-4 text-sm font-medium text-[var(--color-foreground)] hover:border-[var(--color-accent)]"
+                      >
+                        <span>GitHub</span>
+                        <ArrowUpRight size={15} aria-hidden="true" />
+                      </a>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center">
+                    <CodeSnippetBox lines={p.code} file={p.file} />
+                  </div>
+                </article>
               ))}
             </div>
           )}

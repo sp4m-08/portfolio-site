@@ -1,35 +1,48 @@
 <!doctype html>
-<html lang="en" class="dark" style="color-scheme: dark">
+<html lang="en">
 
 <head>
   <meta charset="UTF-8" />
   <link rel="icon" type="image/png" href="/alien.png" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#0a0a0b" />
+  <meta name="theme-color" content="#FAFAFA" />
   <meta name="description"
-    content="Saunok Roy — Full-Stack Engineer & Embedded Systems Developer. Building low-level firmware, distributed cloud backends, and real-time interactive web interfaces." />
-  <title>Saunok Roy — Full-Stack Engineer & Embedded Systems Developer</title>
+    content="Saunok Roy: Full-Stack Engineer and Embedded Systems Developer building low-level ESP32 firmware, distributed Go and Node backends, and real-time React and WebGL interfaces." />
+  <title>Saunok Roy | Full-Stack &amp; Embedded Systems Engineer</title>
 
-  <!-- Global Edge DNS & Font Preconnects -->
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("sr-theme");
+        var prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        var theme = saved === "dark" || saved === "light" ? saved : (prefersDark ? "dark" : "light");
+        if (theme === "dark") {
+          document.documentElement.classList.add("dark");
+          document.documentElement.style.colorScheme = "dark";
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute("content", "#0E0F12");
+        } else {
+          document.documentElement.classList.remove("dark");
+          document.documentElement.style.colorScheme = "light";
+        }
+      } catch (e) {}
+    })();
+  </script>
+
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="dns-prefetch" href="https://fonts.googleapis.com" />
-  <link rel="dns-prefetch" href="https://fonts.gstatic.com" />
-
-  <!-- Google Fonts with font-display: swap -->
   <link
-    href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Roboto+Mono:wght@400;500&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Fragment+Mono:ital@0;1&family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap"
     rel="stylesheet" />
 
-  <!-- OpenGraph / Rich Social Cards -->
   <meta property="og:type" content="website" />
-  <meta property="og:title" content="Saunok Roy — Full-Stack Engineer & Embedded Systems Developer" />
+  <meta property="og:title" content="Saunok Roy | Full-Stack &amp; Embedded Systems Engineer" />
   <meta property="og:description"
-    content="I build systems end to end — from ESP32 firmware and MQTT pipelines to the React dashboards that visualize them in real time." />
+    content="End-to-end systems from ESP32 FreeRTOS firmware and MQTT telemetry pipelines to distributed backends and React interfaces." />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="Saunok Roy — Full-Stack Engineer & Embedded Systems Developer" />
+  <meta name="twitter:title" content="Saunok Roy | Full-Stack &amp; Embedded Systems Engineer" />
   <meta name="twitter:description"
-    content="Full-stack engineer & embedded firmware developer. Explore interactive 3D solar system, patents, and real-time telemetry." />
+    content="Full-stack engineer and embedded firmware developer. Interactive 3D showcase, patents, and engineering case studies." />
 </head>
 
 <body>

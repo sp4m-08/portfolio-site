@@ -1,198 +1,83 @@
-import { useEffect, useRef } from "react";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-import SectionCounter from "../components/SectionCounter";
+import { useState } from "react";
 import { TechIcon } from "../components/TechIcons";
-import { useScrambleText } from "../hooks/useScrambleText";
-import OscilloscopeSignal from "../components/OscilloscopeSignal";
-
-gsap.registerPlugin(ScrollTrigger);
-
-const stack = [
-  {
-    group: "Languages",
-    items: [
-      { name: "C", tone: "#555F73" },
-      { name: "C++", tone: "#00599C" },
-      { name: "Go", tone: "#00ADD8" },
-      { name: "Python", tone: "#3776AB" },
-      { name: "Java", tone: "#E76F00" },
-      { name: "JavaScript", tone: "#F7DF1E" },
-    ],
-  },
-  {
-    group: "Frontend",
-    items: [
-      { name: "React", tone: "#61DAFB" },
-      { name: "Tailwind", tone: "#06B6D4" },
-      { name: "HTML", tone: "#E34F26" },
-      { name: "CSS", tone: "#1572B6" },
-    ],
-  },
-  {
-    group: "Backend & Microservices",
-    items: [
-      { name: "Node.js", tone: "#339933" },
-      { name: "Express", tone: "#9A9A9A" },
-      { name: "FastAPI", tone: "#009688" },
-      { name: "Gin", tone: "#00ADD8" },
-      { name: "LangChain", tone: "#7C3AED" },
-    ],
-  },
-  {
-    group: "Embedded & Hardware",
-    items: [
-      { name: "ESP32", tone: "#E7352C" },
-      { name: "ESP8266", tone: "#4C6A92" },
-      { name: "FreeRTOS", tone: "#1F8A70" },
-      { name: "Arduino", tone: "#00979D" },
-    ],
-  },
-  {
-    group: "Protocols & Bus",
-    items: [
-      { name: "UART", tone: "#8A8A8A" },
-      { name: "I2C", tone: "#6C9BD1" },
-      { name: "SPI", tone: "#7F8C8D" },
-      { name: "MQTT", tone: "#9333EA" },
-      { name: "Modbus", tone: "#C0392B" },
-    ],
-  },
-  {
-    group: "Cloud & Databases",
-    items: [
-      { name: "AWS S3", tone: "#FF9900" },
-      { name: "AWS IoT", tone: "#FF9900" },
-      { name: "Firebase", tone: "#FFCA28" },
-      { name: "MongoDB", tone: "#47A248" },
-      { name: "PostgreSQL", tone: "#336791" },
-      { name: "Redis", tone: "#DC382D" },
-    ],
-  },
-];
+import { skills } from "../data/content";
 
 export default function TechStack() {
-  const sectionRef = useRef(null);
-  const headlineRef = useScrambleText("The Stack I Ship With", { duration: 1.0 });
+  const [activeCategory, setActiveCategory] = useState("All");
+  const categories = ["All", ...skills.map((s) => s.category)];
 
-  const totalToolsCount = stack.reduce((acc, g) => acc + g.items.length, 0);
-
-  // GSAP ScrollTrigger Batch Animation for Cards & Tool Tiles
-  useEffect(() => {
-    const section = sectionRef.current;
-    if (!section) return;
-
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-
-    const ctx = gsap.context(() => {
-      // Batch reveal for Tech Groups with staggered Tile Pop
-      ScrollTrigger.batch(".tech-group", {
-        start: "top 85%",
-        once: true,
-        onEnter: (batch) => {
-          gsap.fromTo(
-            batch,
-            {
-              opacity: 0,
-              y: 40,
-              scale: 0.94,
-            },
-            {
-              opacity: 1,
-              y: 0,
-              scale: 1,
-              stagger: 0.1,
-              duration: 0.7,
-              ease: "power3.out",
-            }
-          );
-
-          // Animate inner tiles
-          batch.forEach((groupEl) => {
-            const tiles = groupEl.querySelectorAll(".tech-tile");
-            gsap.fromTo(
-              tiles,
-              {
-                opacity: 0,
-                scale: 0.85,
-                y: 10,
-              },
-              {
-                opacity: 1,
-                scale: 1,
-                y: 0,
-                stagger: 0.03,
-                duration: 0.5,
-                ease: "back.out(2.2)",
-                delay: 0.15,
-              }
-            );
-          });
-        },
-      });
-    }, section);
-
-    return () => ctx.revert();
-  }, []);
+  const visibleGroups =
+    activeCategory === "All"
+      ? skills
+      : skills.filter((s) => s.category === activeCategory);
 
   return (
-    <section id="tech" ref={sectionRef} className="px-5 py-28 sm:px-8 text-bone relative overflow-hidden">
-      <div className="mx-auto max-w-6xl">
-        <SectionCounter number={4} label="Tech Stack" />
-
-        <div className="mt-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+    <section
+      id="stack"
+      className="border-t border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-20 sm:px-8 sm:py-28 text-[var(--color-foreground)]"
+    >
+      <div className="mx-auto max-w-7xl">
+        <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <h2
-              ref={headlineRef}
-              className="text-[clamp(2.2rem,5vw,4rem)] font-bold leading-[1.05] tracking-tight text-bone font-sans"
-            >
-              The Stack I Ship With
+            <h2 className="text-[clamp(2rem,4.5vw,3.6rem)] font-semibold tracking-[-0.03em] leading-[1.06]">
+              Technical Stack
             </h2>
-            <p className="mt-2 font-mono text-sm text-graphite">
-              Production-tested languages, embedded firmware protocols, and cloud backends
+            <p className="mt-3 max-w-xl text-base leading-relaxed text-[var(--color-muted)]">
+              Languages, embedded microcontrollers, hardware protocols, and cloud databases used in production work.
             </p>
+          </div>
+
+          <div
+            role="group"
+            aria-label="Filter technical stack by domain"
+            className="flex flex-wrap gap-2"
+          >
+            {categories.map((cat) => {
+              const active = activeCategory === cat;
+              return (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setActiveCategory(cat)}
+                  aria-pressed={active}
+                  className={`min-h-[40px] rounded-lg border px-3 py-1.5 font-mono text-xs font-medium transition-colors ${
+                    active
+                      ? "border-[var(--color-foreground)] bg-[var(--color-foreground)] text-[var(--color-background)]"
+                      : "border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-muted)] hover:border-[var(--color-accent)] hover:text-[var(--color-foreground)]"
+                  }`}
+                >
+                  {cat}
+                </button>
+              );
+            })}
           </div>
         </div>
 
-        {/* Live Signal Waveform */}
-        <OscilloscopeSignal />
-
-        {/* Categorized Tech Grid with GSAP Batch Pop */}
-        <div className="mt-10 grid gap-6 sm:gap-8 md:grid-cols-2 lg:grid-cols-3">
-          {stack.map((group, gi) => (
+        <div className="mt-12 divide-y divide-[var(--color-border)] border-y border-[var(--color-border)]">
+          {visibleGroups.map((group) => (
             <div
-              key={gi}
-              className="tech-group p-6 rounded-2xl border border-bone/10 bg-bone/[0.03] backdrop-blur-sm flex flex-col justify-between hover:border-lime/40 transition-colors shadow-[0_10px_30px_rgba(0,0,0,0.3)]"
+              key={group.category}
+              className="grid gap-4 py-6 md:grid-cols-[0.35fr_1fr] md:items-center md:gap-8"
             >
-              <div>
-                <div className="flex items-center justify-between border-b border-bone/10 pb-3 mb-4">
-                  <h3 className="font-mono text-xs font-semibold uppercase tracking-widest text-graphite">
-                    {group.group}
-                  </h3>
-                  <span className="font-mono text-[0.68rem] text-lime/80 bg-lime/10 px-2 py-0.5 rounded-full border border-lime/20 font-bold">
-                    {group.items.length} tools
-                  </span>
-                </div>
+              <div className="flex items-center justify-between md:block">
+                <h3 className="font-mono text-xs font-semibold uppercase tracking-wider text-[var(--color-muted)]">
+                  {group.category}
+                </h3>
+                <span className="font-mono text-xs text-[var(--color-accent)] md:mt-1 md:block">
+                  {group.items.length} tools
+                </span>
+              </div>
 
-                <div className="flex flex-wrap gap-2.5">
-                  {group.items.map((item) => (
-                    <div
-                      key={item.name}
-                      className="tech-tile group/tile flex items-center gap-2.5 px-3.5 py-2 rounded-xl border border-bone/10 bg-bone/[0.04] hover:border-lime/50 transition-all duration-200"
-                      style={{ "--tone": item.tone }}
-                      title={item.name}
-                    >
-                      <TechIcon
-                        name={item.name}
-                        size={18}
-                        className="shrink-0 transition-transform duration-300 group-hover/tile:scale-110"
-                      />
-                      <span className="font-mono text-xs font-medium text-bone/90 group-hover/tile:text-lime">
-                        {item.name}
-                      </span>
-                    </div>
-                  ))}
-                </div>
+              <div className="flex flex-wrap gap-2.5">
+                {group.items.map((item) => (
+                  <div
+                    key={item}
+                    className="inline-flex items-center gap-2 rounded-lg border border-[var(--color-border)] bg-[var(--color-background)] px-3.5 py-2 font-mono text-xs font-medium"
+                  >
+                    <TechIcon name={item} size={16} />
+                    <span>{item}</span>
+                  </div>
+                ))}
               </div>
             </div>
           ))}

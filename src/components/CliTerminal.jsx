@@ -1,5 +1,6 @@
-import React, { useState, useRef, useEffect } from "react";
-import { Terminal, X, Minimize2, Maximize2, Check, Sparkles } from "lucide-react";
+import { useState, useRef, useEffect } from "react";
+import { Terminal, X, Maximize2, Minimize2, Check } from "lucide-react";
+import { useTheme } from "../context/useTheme";
 import { profile, projects, experience, patents, skills } from "../data/content";
 
 const SUGGESTIONS = [
@@ -8,17 +9,18 @@ const SUGGESTIONS = [
   "skills",
   "experience",
   "patents",
+  "theme",
   "contact",
-  "sudo hire",
   "clear",
 ];
 
 export default function CliTerminal({ isOpen, onClose }) {
+  const { theme, toggleTheme, setTheme } = useTheme();
   const [input, setInput] = useState("");
   const [history, setHistory] = useState([
     {
       type: "system",
-      text: "Type 'help' or click shortcut chips below to query the system.\nPress 'Esc' or click 'X' to exit terminal.",
+      text: "Type 'help' or click a command below. Press Esc to close.",
     },
   ]);
   const [historyIndex, setHistoryIndex] = useState(-1);
@@ -29,25 +31,20 @@ export default function CliTerminal({ isOpen, onClose }) {
   const bottomRef = useRef(null);
   const inputRef = useRef(null);
 
-  // Auto-focus input when opened
   useEffect(() => {
     if (isOpen) {
-      setTimeout(() => inputRef.current?.focus(), 100);
+      setTimeout(() => inputRef.current?.focus(), 60);
     }
   }, [isOpen]);
 
-  // Global hotkey ESC to close
   useEffect(() => {
-    const handleKeyDownGlobal = (e) => {
-      if (e.key === "Escape" && isOpen) {
-        onClose();
-      }
+    const onKey = (e) => {
+      if (e.key === "Escape" && isOpen) onClose();
     };
-    window.addEventListener("keydown", handleKeyDownGlobal);
-    return () => window.removeEventListener("keydown", handleKeyDownGlobal);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
   }, [isOpen, onClose]);
 
-  // Auto-scroll on new output
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [history]);
@@ -62,106 +59,92 @@ export default function CliTerminal({ isOpen, onClose }) {
 
     const newHistory = [...history, { type: "input", text: `guest@saunok:~$ ${rawCmd}` }];
 
-    switch (cmd) {
-      case "help":
-        newHistory.push({
-          type: "output",
-          text: `AVAILABLE COMMANDS:
-  • projects     - Inspect 5 full-stack & embedded systems
-  • skills       - Dump calibrated language, protocol & database matrix
-  • experience   - Review 4 industrial engineering internships
-  • patents      - Display 2 Indian Patent Applications & Awards
-  • contact      - Fetch direct communication endpoints
-  • sudo hire    - Trigger high-priority dispatch protocol
-  • clear        - Reset console display
-  • exit / close - Dismiss terminal modal`,
-        });
-        break;
-
-      case "projects":
-        const projList = projects
-          .map(
-            (p) =>
-              `  [${p.index}] ${p.title} (${p.category})\n      Stack: ${p.tags.join(", ")}`
-          )
-          .join("\n\n");
-        newHistory.push({
-          type: "output",
-          text: `FEATURED REPOSITORIES (5 ACTIVE):\n\n${projList}`,
-        });
-        break;
-
-      case "skills":
-      case "tech":
-        const skillsList = skills
-          .map((s) => `  • ${s.category.padEnd(18)}: ${s.items.join(", ")}`)
-          .join("\n");
-        newHistory.push({
-          type: "output",
-          text: `CALIBRATED STACK MATRIX:\n\n${skillsList}`,
-        });
-        break;
-
-      case "experience":
-        const expList = experience
-          .map((e) => `  • ${e.company} [${e.period}] - ${e.role} (${e.location})`)
-          .join("\n");
-        newHistory.push({
-          type: "output",
-          text: `INDUSTRIAL INTERNSHIPS (4):\n\n${expList}`,
-        });
-        break;
-
-      case "patents":
-        const patList = patents
-          .map((p) => `  📜 ${p.title}\n     Status: ${p.status} (${p.date})`)
-          .join("\n\n");
-        newHistory.push({
-          type: "output",
-          text: `OFFICIAL PATENT APPLICATIONS:\n\n${patList}`,
-        });
-        break;
-
-      case "contact":
-        newHistory.push({
-          type: "output",
-          text: `DIRECT TRANSMISSION ENDPOINTS:
-  • Email   : ${profile.email}
-  • LinkedIn: ${profile.linkedin}
-  • GitHub  : ${profile.github}
-  • LeetCode: ${profile.leetcode}
-  • Phone   : ${profile.phoneDisplay} (${profile.location})`,
-        });
-        break;
-
-      case "sudo hire":
-      case "hire":
-        newHistory.push({
-          type: "output",
-          highlight: true,
-          text: `🚀 ACCESS GRANTED // DISPATCH PROTOCOL INITIALIZED!
-Transmission request verified: ${profile.email}
-Available for full-stack engineering, embedded IoT firmware, and distributed systems roles worldwide.`,
-        });
-        break;
-
-      case "exit":
-      case "close":
-      case "quit":
-        onClose();
-        return;
-
-      case "clear":
-        setHistory([]);
-        setInput("");
-        return;
-
-      default:
-        newHistory.push({
-          type: "error",
-          text: `command not found: '${rawCmd}'. Type 'help' to view available system routines.`,
-        });
-        break;
+    if (cmd === "theme" || cmd === "theme toggle") {
+      const next = theme === "dark" ? "light" : "dark";
+      toggleTheme();
+      newHistory.push({
+        type: "output",
+        text: `Switched color theme to ${next}.`,
+      });
+    } else if (cmd === "theme light" || cmd === "theme dark") {
+      const next = cmd.endsWith("light") ? "light" : "dark";
+      setTheme(next);
+      newHistory.push({
+        type: "output",
+        text: `Color theme set to ${next}.`,
+      });
+    } else {
+      switch (cmd) {
+        case "help":
+          newHistory.push({
+            type: "output",
+            text: `AVAILABLE COMMANDS:
+  projects       List 5 full-stack & embedded projects
+  skills         Show languages, protocols & databases
+  experience     Review 4 engineering internships
+  patents        Show 2 Indian Patent Applications
+  theme          Toggle light/dark theme (or: theme light | theme dark)
+  contact        Show email, GitHub, LinkedIn & LeetCode
+  clear          Reset terminal output
+  exit           Close terminal`,
+          });
+          break;
+        case "projects":
+          newHistory.push({
+            type: "output",
+            text: projects
+              .map((p) => `  [${p.index}] ${p.title} (${p.category})\n      ${p.tags.join(", ")}`)
+              .join("\n\n"),
+          });
+          break;
+        case "skills":
+        case "tech":
+          newHistory.push({
+            type: "output",
+            text: skills.map((s) => `  ${s.category}: ${s.items.join(", ")}`).join("\n"),
+          });
+          break;
+        case "experience":
+          newHistory.push({
+            type: "output",
+            text: experience
+              .map((e) => `  ${e.company} [${e.period}] | ${e.role} (${e.location})`)
+              .join("\n"),
+          });
+          break;
+        case "patents":
+          newHistory.push({
+            type: "output",
+            text: patents
+              .map((p) => `  ${p.status} (${p.date})\n  ${p.title}`)
+              .join("\n\n"),
+          });
+          break;
+        case "contact":
+          newHistory.push({
+            type: "output",
+            text: `Email:    ${profile.email}
+LinkedIn: ${profile.linkedin}
+GitHub:   ${profile.github}
+LeetCode: ${profile.leetcode}
+Phone:    ${profile.phoneDisplay} (${profile.location})`,
+          });
+          break;
+        case "exit":
+        case "close":
+        case "quit":
+          onClose();
+          return;
+        case "clear":
+          setHistory([]);
+          setInput("");
+          return;
+        default:
+          newHistory.push({
+            type: "error",
+            text: `Command not found: '${rawCmd}'. Type 'help' to list available commands.`,
+          });
+      }
     }
 
     setHistory(newHistory);
@@ -193,110 +176,112 @@ Available for full-stack engineering, embedded IoT firmware, and distributed sys
     }
   };
 
-  const handleCopyEmail = (e) => {
+  const handleCopyEmail = async (e) => {
     e.stopPropagation();
-    navigator.clipboard.writeText(profile.email);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    try {
+      await navigator.clipboard.writeText(profile.email);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch {
+      // ignore clipboard errors
+    }
   };
 
   if (!isOpen) return null;
 
   return (
     <div
-      className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6 bg-black/80 backdrop-blur-md transition-all duration-300 animate-fadeIn"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="cli-modal-title"
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-4 sm:p-6 backdrop-blur-sm"
       onClick={onClose}
     >
       <div
-        className={`w-full ${
+        className={`flex w-full flex-col overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-foreground)] shadow-2xl transition-all duration-200 ${
           isMaximized ? "max-w-6xl h-[85vh]" : "max-w-3xl h-[520px]"
-        } rounded-2xl border border-bone/20 bg-ink/95 backdrop-blur-2xl overflow-hidden shadow-[0_30px_90px_rgba(0,0,0,0.9)] flex flex-col transition-all duration-300`}
+        }`}
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Terminal Title Bar */}
-        <div className="flex items-center justify-between px-4 py-3 border-b border-bone/10 bg-bone/[0.04] select-none">
-          <div className="flex items-center gap-2">
-            <button
-              onClick={onClose}
-              className="h-3 w-3 rounded-full bg-[#ff5f56] hover:opacity-80 transition-opacity flex items-center justify-center group"
-              title="Close (Esc)"
-            >
-              <X size={8} className="text-black opacity-0 group-hover:opacity-100" />
-            </button>
-            <button
-              onClick={() => setIsMaximized(!isMaximized)}
-              className="h-3 w-3 rounded-full bg-[#ffbd2e] hover:opacity-80 transition-opacity"
-              title="Minimize/Expand"
-            />
-            <button
-              onClick={() => setIsMaximized(!isMaximized)}
-              className="h-3 w-3 rounded-full bg-[#27c93f] hover:opacity-80 transition-opacity"
-              title="Maximize"
-            />
-
-            <span className="ml-3 font-mono text-xs text-bone/90 flex items-center gap-1.5 font-bold">
-              <Terminal size={14} className="text-lime" />
-              <span>saunok-terminal@cloud-node-01:~</span>
-            </span>
+        {/* Header Bar */}
+        <div className="flex items-center justify-between gap-3 border-b border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-2.5">
+          <div className="flex items-center gap-2 font-mono text-xs font-semibold">
+            <Terminal size={14} className="text-[var(--color-accent)]" aria-hidden="true" />
+            <span id="cli-modal-title">saunok-cli</span>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2">
             <button
+              type="button"
               onClick={handleCopyEmail}
-              className="font-mono text-[0.68rem] text-graphite hover:text-lime transition-colors flex items-center gap-1 bg-bone/[0.04] px-2.5 py-1 rounded-md border border-bone/10"
-              title="Copy Email Address"
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2.5 font-mono text-[11px] hover:border-[var(--color-accent)]"
             >
               {copied ? (
                 <>
-                  <Check size={11} className="text-lime" />
-                  <span className="text-lime font-bold">COPIED</span>
+                  <Check size={12} className="text-[var(--color-accent)]" aria-hidden="true" />
+                  <span>Copied</span>
                 </>
               ) : (
-                <span>COPY EMAIL</span>
+                <span>Copy email</span>
               )}
             </button>
 
-            <span className="font-mono text-[0.68rem] text-graphite hidden sm:inline">
-              [ESC to close]
-            </span>
+            <button
+              type="button"
+              onClick={() => setIsMaximized((prev) => !prev)}
+              aria-label={isMaximized ? "Restore terminal size" : "Maximize terminal"}
+              className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-md border border-[var(--color-border)] bg-[var(--color-background)] hover:border-[var(--color-accent)]"
+            >
+              {isMaximized ? <Minimize2 size={14} aria-hidden="true" /> : <Maximize2 size={14} aria-hidden="true" />}
+            </button>
+
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close terminal"
+              className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-md border border-[var(--color-border)] bg-[var(--color-background)] hover:border-[var(--color-accent)]"
+            >
+              <X size={14} aria-hidden="true" />
+            </button>
           </div>
         </div>
 
-        {/* Terminal Scrollable Output Area */}
+        {/* Scrollable Log */}
         <div
-          className="flex-1 p-5 font-mono text-xs sm:text-sm leading-relaxed overflow-y-auto space-y-3 cursor-text select-text"
+          className="flex-1 cursor-text space-y-3 overflow-y-auto p-5 font-mono text-xs sm:text-sm leading-relaxed select-text"
           onClick={() => inputRef.current?.focus()}
         >
           {history.map((item, idx) => (
             <div key={idx} className="whitespace-pre-wrap">
               {item.type === "input" && (
-                <span className="text-lime font-bold">{item.text}</span>
+                <span className="font-semibold text-[var(--color-accent)]">{item.text}</span>
               )}
               {item.type === "system" && (
-                <span className="text-graphite">{item.text}</span>
+                <span className="text-[var(--color-muted)]">{item.text}</span>
               )}
-              {item.type === "output" && (
-                <span className={item.highlight ? "text-lime font-bold" : "text-bone/90"}>
-                  {item.text}
-                </span>
-              )}
+              {item.type === "output" && <span>{item.text}</span>}
               {item.type === "error" && (
-                <span className="text-red-400 font-medium">{item.text}</span>
+                <span className="text-red-500 font-medium">{item.text}</span>
               )}
             </div>
           ))}
 
-          {/* Live Input Line */}
-          <div className="flex items-center gap-2 pt-1 text-bone">
-            <span className="text-lime font-bold shrink-0">guest@saunok:~$</span>
+          <div className="flex items-center gap-2 pt-1">
+            <label htmlFor="cli-input-field" className="sr-only">
+              Terminal command input
+            </label>
+            <span className="shrink-0 font-semibold text-[var(--color-accent)]">
+              guest@saunok:~$
+            </span>
             <input
+              id="cli-input-field"
               ref={inputRef}
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={handleKeyDown}
-              className="flex-1 bg-transparent text-bone font-mono text-xs sm:text-sm outline-none border-none caret-lime p-0 focus:ring-0"
-              placeholder="type 'help' or click command chips below..."
+              className="flex-1 bg-transparent font-mono text-xs sm:text-sm text-[var(--color-foreground)] placeholder:text-[var(--color-muted)]"
+              placeholder="Type 'help' or select a command below"
               autoComplete="off"
               spellCheck="false"
             />
@@ -304,16 +289,14 @@ Available for full-stack engineering, embedded IoT firmware, and distributed sys
           <div ref={bottomRef} />
         </div>
 
-        {/* Clickable Quick Command Chips Bar */}
-        <div className="px-4 py-3 border-t border-bone/10 bg-bone/[0.02] flex flex-wrap items-center gap-2">
-          <span className="font-mono text-[0.65rem] text-graphite uppercase tracking-wider mr-1">
-            QUICK RUN:
-          </span>
+        {/* Quick Commands */}
+        <div className="flex flex-wrap items-center gap-2 border-t border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-3">
           {SUGGESTIONS.map((cmd) => (
             <button
               key={cmd}
+              type="button"
               onClick={() => executeCommand(cmd)}
-              className="font-mono text-[0.7rem] px-2.5 py-1 rounded-md border border-bone/10 bg-bone/[0.04] text-bone/80 hover:text-lime hover:border-lime/40 hover:bg-lime/[0.06] transition-colors"
+              className="min-h-[36px] rounded-md border border-[var(--color-border)] bg-[var(--color-background)] px-2.5 font-mono text-xs hover:border-[var(--color-accent)]"
             >
               {cmd}
             </button>
