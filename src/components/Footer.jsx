@@ -23,6 +23,7 @@ export default function Footer({ onOpenCli }) {
 
   return (
     <FruitStickerFooter
+      id="contact"
       headline="Thank You,"
       farewells={["bye!", "ciao!", "cheers!", "adios!", "later!"]}
       lines={[
@@ -34,7 +35,16 @@ export default function Footer({ onOpenCli }) {
         { label: "GitHub", href: profile.github },
         { label: "LinkedIn", href: profile.linkedin },
         { label: "LeetCode", href: profile.leetcode },
-        { label: "Resume", href: profile.resume, download: true },
+        {
+          label: "Core Resume",
+          href: profile.resume,
+          download: "Saunok_Roy_Core_Resume.pdf",
+        },
+        {
+          label: "CS Resume",
+          href: profile.resumeCs,
+          download: "Saunok_Roy_CS_Resume.pdf",
+        },
       ]}
       name={profile.name}
       year={new Date().getFullYear()}

@@ -11,7 +11,6 @@ const Projects = lazy(() => import("./sections/Projects"));
 const Experience = lazy(() => import("./sections/Experience"));
 const Patents = lazy(() => import("./sections/Patents"));
 const TechStack = lazy(() => import("./sections/TechStack"));
-const Contact = lazy(() => import("./sections/Contact"));
 const Footer = lazy(() => import("./components/Footer"));
 const CliTerminal = lazy(() => import("./components/CliTerminal"));
 const ProjectModal = lazy(() => import("./components/ProjectModal"));
@@ -19,9 +18,8 @@ const ProjectModal = lazy(() => import("./components/ProjectModal"));
 function SectionPlaceholder({ tall = false }) {
   return (
     <div
-      className={`w-full bg-[var(--color-background)] ${
-        tall ? "min-h-[100svh]" : "min-h-[65svh]"
-      }`}
+      className={`w-full bg-[var(--color-background)] ${tall ? "min-h-[100svh]" : "min-h-[65svh]"
+        }`}
       aria-hidden="true"
     />
   );
@@ -56,7 +54,6 @@ function PortfolioShell() {
       void import("./sections/Experience");
       void import("./sections/Patents");
       void import("./sections/TechStack");
-      void import("./sections/Contact");
       void import("./components/Footer");
     };
     if (typeof window.requestIdleCallback === "function") {
@@ -106,9 +103,6 @@ function PortfolioShell() {
         </Suspense>
         <Suspense fallback={<SectionPlaceholder />}>
           <TechStack />
-        </Suspense>
-        <Suspense fallback={<SectionPlaceholder />}>
-          <Contact />
         </Suspense>
       </main>
 

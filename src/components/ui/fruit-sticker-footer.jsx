@@ -524,6 +524,7 @@ const makeMotion = () => ({
 });
 
 export default function FruitStickerFooter({
+  id,
   headline = "Thank You,",
   farewells = ["bye!", "ciao!", "later!", "adios!", "cheers!"],
   lines = ["From ESP32 firmware to distributed cloud.", "Hope to build together soon."],
@@ -1022,6 +1023,7 @@ export default function FruitStickerFooter({
 
   return (
     <footer
+      id={id}
       ref={rootRef}
       className={`fsf ${className}`.trim()}
       style={rootStyle}
