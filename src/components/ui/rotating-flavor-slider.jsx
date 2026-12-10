@@ -83,10 +83,10 @@ const CSS =
   ".rfs-root{position:sticky;top:0;width:100%;overflow:hidden;container-type:size;color:#fff;outline:none;user-select:none;touch-action:pan-y}" +
   ".rfs-root:focus-visible{box-shadow:inset 0 0 0 2px #fff}" +
   ".rfs-stage{position:absolute;inset:0;--u:min(1cqw,1.7cqh)}" +
-  "@container (max-width:640px){.rfs-stage{--u:min(1.25cqw,1.2cqh)}.rfs-stage .rfs-wheel{top:79%}.rfs-stage .rfs-copy{top:max(80px,calc(var(--u) * 10));width:min(92%,440px)}}" +
+  "@container (max-width:640px){.rfs-stage{--u:min(1.25cqw,1.2cqh)}.rfs-stage .rfs-wheel{top:79%}.rfs-stage .rfs-copy{top:max(80px,calc(var(--u) * 10));width:min(92%,440px)}.rfs-stage .rfs-cake{box-shadow:0 calc(var(--u) * -.3) calc(var(--u) * 1.6) rgba(0,0,0,.36),0 0 0 1px rgba(255,255,255,.14)}}" +
   ".rfs-shade{position:absolute;inset:0;background:radial-gradient(circle at 50% 85%,rgba(255,255,255,0.08) 0%,rgba(0,0,0,0.28) 72%,rgba(0,0,0,0.44) 100%);pointer-events:none}" +
   ".rfs-copy{position:absolute;left:50%;top:max(76px,calc(var(--u) * 5.2));transform:translateX(-50%);width:min(90%,calc(var(--u) * 60));display:grid;text-align:center}" +
-  ".rfs-txt{grid-area:1/1;will-change:opacity,transform}" +
+  ".rfs-txt{grid-area:1/1}" +
   ".rfs-eyebrow{display:inline-flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;margin-bottom:calc(var(--u) * .45);font-family:var(--font-mono,monospace);font-size:max(11px,calc(var(--u) * .76));letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.88)}" +
   ".rfs-pill{padding:2px 9px;border-radius:9999px;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.12);color:#fff}" +
   ".rfs-title{margin:0;font-size:clamp(22px,calc(var(--u) * 2.2),38px);font-weight:700;letter-spacing:-.025em;line-height:1.1;color:#fff}" +
@@ -367,6 +367,9 @@ export default function RotatingFlavorSlider({
     );
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
     reduced.current = mq.matches;
+    const isCoarsePointer =
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(pointer: coarse)")?.matches;
 
     let isVisible = true;
     let tickerAttached = false;
@@ -498,7 +501,8 @@ export default function RotatingFlavorSlider({
       lastTime = nowTime;
 
       const still = reduced.current;
-      const easeFactor = still || draggingRef.current ? 1 : 1 - Math.pow(1 - 0.14, dt * 60);
+      const lerp = isCoarsePointer ? 0.36 : 0.14;
+      const easeFactor = still || draggingRef.current ? 1 : 1 - Math.pow(1 - lerp, dt * 60);
       posRef.current += (targetPosRef.current - posRef.current) * easeFactor;
       if (Math.abs(targetPosRef.current - posRef.current) < 0.0004) {
         posRef.current = targetPosRef.current;

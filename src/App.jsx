@@ -127,6 +127,57 @@ function PortfolioShell() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, []);
 
+  // Warm deferred section chunks only after first user scroll/touch/wheel interaction
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    let warmed = false;
+    let disposed = false;
+    let idleId = 0;
+    let timeoutId = 0;
+
+    const preloadSections = () => {
+      if (disposed) return;
+      void Promise.allSettled([
+        import("./sections/Projects"),
+        import("./sections/Experience"),
+        import("./sections/Patents"),
+        import("./sections/TechStack"),
+        import("./components/Footer"),
+      ]);
+    };
+
+    const onFirstInteraction = () => {
+      if (warmed || disposed) return;
+      warmed = true;
+      window.removeEventListener("scroll", onFirstInteraction);
+      window.removeEventListener("touchstart", onFirstInteraction);
+      window.removeEventListener("wheel", onFirstInteraction);
+
+      if (typeof window.requestIdleCallback === "function") {
+        idleId = window.requestIdleCallback(preloadSections, { timeout: 400 });
+      } else {
+        timeoutId = window.setTimeout(preloadSections, 80);
+      }
+    };
+
+    window.addEventListener("scroll", onFirstInteraction, { once: true, passive: true });
+    window.addEventListener("touchstart", onFirstInteraction, { once: true, passive: true });
+    window.addEventListener("wheel", onFirstInteraction, { once: true, passive: true });
+
+    return () => {
+      disposed = true;
+      window.removeEventListener("scroll", onFirstInteraction);
+      window.removeEventListener("touchstart", onFirstInteraction);
+      window.removeEventListener("wheel", onFirstInteraction);
+      if (idleId && typeof window.cancelIdleCallback === "function") {
+        window.cancelIdleCallback(idleId);
+      }
+      if (timeoutId) {
+        window.clearTimeout(timeoutId);
+      }
+    };
+  }, []);
+
   // Keep nested ScrollTrigger runways synced on post-mount size changes without pulling GSAP into entry
   useEffect(() => {
     const el = mainRef.current;
@@ -134,6 +185,7 @@ function PortfolioShell() {
     let isFirst = true;
     let lastWidth = 0;
     let lastHeight = 0;
+    let debounceTimer = 0;
     let rafId = 0;
     let disposed = false;
 
@@ -147,25 +199,30 @@ function PortfolioShell() {
         lastHeight = height;
         return;
       }
-      if (width === lastWidth && height === lastHeight) return;
+      if (width === lastWidth && Math.abs(height - lastHeight) < 8) return;
       lastWidth = width;
       lastHeight = height;
 
-      if (rafId) cancelAnimationFrame(rafId);
-      rafId = requestAnimationFrame(() => {
-        rafId = 0;
-        void (async () => {
-          const { ScrollTrigger } = await import("gsap/ScrollTrigger");
-          if (!disposed && ScrollTrigger.getAll().length > 0) {
-            ScrollTrigger.refresh();
-          }
-        })();
-      });
+      if (debounceTimer) window.clearTimeout(debounceTimer);
+      debounceTimer = window.setTimeout(() => {
+        debounceTimer = 0;
+        if (rafId) cancelAnimationFrame(rafId);
+        rafId = requestAnimationFrame(() => {
+          rafId = 0;
+          void (async () => {
+            const { ScrollTrigger } = await import("gsap/ScrollTrigger");
+            if (!disposed && ScrollTrigger.getAll().length > 0) {
+              ScrollTrigger.refresh();
+            }
+          })();
+        });
+      }, 200);
     });
     ro.observe(el);
     return () => {
       disposed = true;
       ro.disconnect();
+      if (debounceTimer) window.clearTimeout(debounceTimer);
       if (rafId) cancelAnimationFrame(rafId);
     };
   }, []);

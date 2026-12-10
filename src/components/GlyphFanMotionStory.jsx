@@ -285,9 +285,11 @@ export default function GlyphFanMotionStory({
 }) {
   const rootRef = React.useRef(null);
   const [skyActive, setSkyActive] = React.useState(false);
+  const [skyCanvasActive, setSkyCanvasActive] = React.useState(false);
   const [skyRingStarted, setSkyRingStarted] = React.useState(false);
   const [skyInteractive, setSkyInteractive] = React.useState(false);
   const skyActiveRef = React.useRef(false);
+  const skyCanvasActiveRef = React.useRef(false);
   const skyPrefetchedRef = React.useRef(false);
   const skyRingRef = React.useRef(false);
   const skyInteractiveRef = React.useRef(false);
@@ -343,6 +345,9 @@ export default function GlyphFanMotionStory({
     const q = (s) => root.querySelector(s);
     const qa = (s) => Array.from(root.querySelectorAll(s));
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const isCoarsePointer =
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(pointer: coarse)")?.matches;
     const intro = playIntro && !reduce;
 
     const trackA = q(".gf-trackA");
@@ -550,7 +555,8 @@ export default function GlyphFanMotionStory({
       const dt = Math.min(64, now - last);
       last = now;
       const t = intro ? now - t0 : 1e9;
-      const k = reduce || first ? 1 : 1 - Math.pow(1 - 0.14, dt / 16.7);
+      const easeBase = isCoarsePointer ? 0.55 : 0.14;
+      const k = reduce || first ? 1 : 1 - Math.pow(1 - easeBase, dt / 16.7);
       first = false;
 
       // Batch all DOM layout reads BEFORE any inline style writes (zero layout thrashing)
@@ -678,15 +684,21 @@ export default function GlyphFanMotionStory({
         });
 
         /* chip -> full-screen sky panel with live Lunar Gravity 3D Moon + ring (100% composited) */
-        if (u > 0.8 && !skyPrefetchedRef.current) {
+        if (u > 1.4 && !skyPrefetchedRef.current) {
           skyPrefetchedRef.current = true;
           void import("./ui/lunar-gravity-card");
         }
         const e3 = ease(smooth(3.45, 4.15, u));
-        const shouldActivateSky = u > 3.2 && u < 6.15;
+        const shouldActivateSky = u > 3.36 && u < 5.95;
         if (shouldActivateSky !== skyActiveRef.current) {
           skyActiveRef.current = shouldActivateSky;
           setSkyActive(shouldActivateSky);
+        }
+
+        const shouldCanvasAnimate = shouldActivateSky && u > 3.45 && u < 5.92;
+        if (shouldCanvasAnimate !== skyCanvasActiveRef.current) {
+          skyCanvasActiveRef.current = shouldCanvasAnimate;
+          setSkyCanvasActive(shouldCanvasAnimate);
         }
 
         const shouldStartRing = u > 3.72;
@@ -755,9 +767,19 @@ export default function GlyphFanMotionStory({
           skyText.classList.remove("gf-on");
           put(blackout, "opacity", "0");
         }
-      } else if (skyActiveRef.current) {
-        skyActiveRef.current = false;
-        setSkyActive(false);
+      } else if (skyActiveRef.current || skyCanvasActiveRef.current || skyInteractiveRef.current) {
+        if (skyActiveRef.current) {
+          skyActiveRef.current = false;
+          setSkyActive(false);
+        }
+        if (skyCanvasActiveRef.current) {
+          skyCanvasActiveRef.current = false;
+          setSkyCanvasActive(false);
+        }
+        if (skyInteractiveRef.current) {
+          skyInteractiveRef.current = false;
+          setSkyInteractive(false);
+        }
         put(panel, "opacity", "0");
         put(panel, "visibility", "hidden");
       }
@@ -775,15 +797,26 @@ export default function GlyphFanMotionStory({
           const tail = smooth(0.82, 1, sB) * W * 0.45;
           lchars.forEach((c, i) => {
             const xs = cx[i] + tx - tail;
+            if (xs < -60 && c.__gf?.transform === "none" && c.__gf?.opacity === "1.000") {
+              return;
+            }
             const j = reduce ? 0 : smooth(W * 0.64, W * 0.94, xs);
             const o = reduce ? 1 : 1 - smooth(W * 0.82, W * 0.97, xs);
-            const dy = (rnd(i) - 0.5) * 0.9 * j;
-            const rr = (rnd(i + 99) - 0.5) * 60 * j;
-            put(
-              c,
-              "transform",
-              j < 0.002 ? "none" : `translate3d(0,${dy.toFixed(3)}em,0) rotate(${rr.toFixed(1)}deg)`
-            );
+            if (j >= 1 && o <= 0.001) {
+              put(c, "opacity", "0.000");
+              return;
+            }
+            if (j < 0.002) {
+              put(c, "transform", "none");
+            } else {
+              const dy = (rnd(i) - 0.5) * 0.9 * j;
+              const rr = (rnd(i + 99) - 0.5) * 60 * j;
+              put(
+                c,
+                "transform",
+                `translate3d(0,${dy.toFixed(3)}em,0) rotate(${rr.toFixed(1)}deg)`
+              );
+            }
             put(c, "opacity", o.toFixed(3));
           });
           pops.forEach((p, i) => p.classList.toggle("gf-on", pw[i] + tx - tail < W * 0.86));
@@ -1053,6 +1086,7 @@ export default function GlyphFanMotionStory({
                         }
                       >
                         <LazyLunarGravityScene
+                          active={skyCanvasActive}
                           autoStartRing={skyRingStarted}
                           portraitScale
                         />
@@ -1305,6 +1339,7 @@ const CSS = `
 .gf-note figcaption{display:flex;align-items:center;gap:.65em;font-size:calc(var(--gf-nw,260px) * .045);line-height:1.25;border-top:1px solid rgba(20,20,22,.14);padding-top:10px}
 .gf-note figcaption b{display:block;font-weight:600}
 .gf-av{display:grid;place-items:center;width:2.5em;height:2.5em;border-radius:999px;background:#141416;color:#fff;font-family:var(--font-mono);font-weight:700;font-size:.78em;flex-shrink:0}
+@media (max-width:640px){.gf-card{box-shadow:0 6px 14px -6px rgba(0,0,0,.2)}.dark .gf-card{box-shadow:0 8px 16px -6px rgba(0,0,0,.48)}.gf-note{box-shadow:0 12px 22px -10px rgba(0,0,0,.48)}}
 @media (hover:hover) and (pointer:fine){.gf-pill:hover b{transform:translateX(3px)}}
 @media (prefers-reduced-motion:reduce){.gf-root *{transition:none !important}}
 `;

@@ -79,10 +79,13 @@ export function CoverflowCarousel({
       const visStr = opacity <= 0.01 ? "hidden" : "visible";
 
       const cache = card.__cf || (card.__cf = {});
-      if (visStr === "visible" || cache.visibility !== "hidden") {
-        card.style.transform =
-          `translateX(calc(-50% + ${offset * pitch}px)) ` +
-          `translateZ(${-depth * width * ramp}px) rotateY(${-tilt}deg)`;
+      if (!(visStr === "hidden" && cache.visibility === "hidden")) {
+        const tx = -width / 2 + offset * pitch;
+        const transformStr = `translate3d(${tx.toFixed(1)}px,0,${(-depth * width * ramp).toFixed(1)}px) rotateY(${(-tilt).toFixed(2)}deg)`;
+        if (cache.transform !== transformStr) {
+          cache.transform = transformStr;
+          card.style.transform = transformStr;
+        }
       }
       if (cache.opacity !== opacityStr) {
         cache.opacity = opacityStr;
@@ -386,7 +389,7 @@ export function CoverflowCarousel({
                   if (index !== selected) goTo(index);
                 }}
                 className={cn(
-                  "absolute left-1/2 top-0 aspect-square overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-background)] shadow-xl will-change-transform cursor-pointer",
+                  "absolute left-1/2 top-0 aspect-square overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-background)] shadow-md sm:shadow-xl will-change-transform cursor-pointer",
                   index === selected && "border-[var(--color-accent)]",
                   cardClassName
                 )}

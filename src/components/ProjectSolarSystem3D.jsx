@@ -139,6 +139,9 @@ export default function ProjectSolarSystem3D({ onSelectProject }) {
     if (!container || !canvas) return;
 
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const isMobile =
+      (container.clientWidth || window.innerWidth) < 768 ||
+      (window.matchMedia && !window.matchMedia("(pointer: fine)").matches);
     const width = container.clientWidth || 800;
     const height = container.clientHeight || 540;
 
@@ -150,11 +153,11 @@ export default function ProjectSolarSystem3D({ onSelectProject }) {
     const renderer = new THREE.WebGLRenderer({
       canvas,
       alpha: true,
-      antialias: true,
+      antialias: !isMobile,
       powerPreference: "high-performance",
     });
     renderer.setSize(width, height);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+    renderer.setPixelRatio(isMobile ? 1 : Math.min(window.devicePixelRatio, 1.5));
 
     const state = sceneStateRef.current;
     state.scene = scene;
@@ -192,7 +195,7 @@ export default function ProjectSolarSystem3D({ onSelectProject }) {
     scene.add(new THREE.PointLight(0xffffff, 2.8, 50));
     scene.add(new THREE.AmbientLight(0xffffff, 0.95));
 
-    const dustCount = 200;
+    const dustCount = isMobile ? 80 : 200;
     const dustGeo = new THREE.BufferGeometry();
     const dustPositions = new Float32Array(dustCount * 3);
     for (let i = 0; i < dustCount; i++) {
@@ -210,12 +213,14 @@ export default function ProjectSolarSystem3D({ onSelectProject }) {
 
     const planets = [];
     const orbitGroups = [];
+    const orbitSegments = isMobile ? 56 : 100;
+    const sphereSegs = isMobile ? 18 : 28;
 
     projects.forEach((proj, idx) => {
       const cfg = PLANET_CONFIGS[idx % PLANET_CONFIGS.length];
       const orbitCurve = new THREE.EllipseCurve(0, 0, cfg.orbitRadius, cfg.orbitRadius, 0, 2 * Math.PI, false, 0);
       const orbitGeo = new THREE.BufferGeometry().setFromPoints(
-        orbitCurve.getPoints(100).map((p) => new THREE.Vector3(p.x, 0, p.y))
+        orbitCurve.getPoints(orbitSegments).map((p) => new THREE.Vector3(p.x, 0, p.y))
       );
       universeGroup.add(
         new THREE.Line(
@@ -234,7 +239,7 @@ export default function ProjectSolarSystem3D({ onSelectProject }) {
       orbitGroups.push({ pivot: orbitPivot, speed: cfg.speed });
 
       const planetMesh = new THREE.Mesh(
-        new THREE.SphereGeometry(cfg.radius, 28, 28),
+        new THREE.SphereGeometry(cfg.radius, sphereSegs, sphereSegs),
         new THREE.MeshStandardMaterial({
           color: new THREE.Color(cfg.color),
           emissive: new THREE.Color(cfg.emissive),

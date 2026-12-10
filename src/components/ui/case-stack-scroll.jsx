@@ -433,16 +433,18 @@ export default function CaseStackScroll({
     };
 
     const place = () => {
+      const hoverLift = st.hover >= 0 ? st.lifts[st.hover] : 0;
       for (let k = 0; k < n; k++) {
         const el = cardRefs.current[k];
         if (!el) continue;
-        const p = cardPose(
-          k,
-          st.roll,
-          st.hover,
-          st.hover >= 0 ? st.lifts[st.hover] : 0,
-          n
-        );
+        const p = cardPose(k, st.roll, st.hover, hoverLift, n);
+        if (p.opacity <= 0.002) {
+          if (el.__csVis === "hidden") continue;
+          el.__csVis = "hidden";
+          el.style.opacity = "0";
+          el.style.visibility = "hidden";
+          continue;
+        }
         el.style.transform =
           "translate3d(-50%," +
           (p.y * st.ch).toFixed(2) +
@@ -453,7 +455,10 @@ export default function CaseStackScroll({
           "deg)";
         el.style.opacity = p.opacity.toFixed(3);
         el.style.zIndex = String(Math.round(1000 - p.slot * 10));
-        el.style.visibility = p.opacity <= 0 ? "hidden" : "visible";
+        if (el.__csVis !== "visible") {
+          el.__csVis = "visible";
+          el.style.visibility = "visible";
+        }
         el.style.setProperty(
           "--cs-shade",
           Math.min(0.24, Math.max(0, (p.slot - 2.5) * 0.025)).toFixed(3)
@@ -461,6 +466,9 @@ export default function CaseStackScroll({
       }
     };
 
+    const isCoarsePointer =
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(pointer: coarse)")?.matches;
     const mq =
       typeof window !== "undefined"
         ? window.matchMedia("(prefers-reduced-motion: reduce)")
@@ -488,7 +496,7 @@ export default function CaseStackScroll({
       }
 
       const reduced = reducedMotionRef.current;
-      const ease = reduced ? 1 : 0.095;
+      const ease = reduced ? 1 : isCoarsePointer ? 0.36 : 0.14;
       const prevRoll = st.roll;
       st.roll += (st.target - st.roll) * ease;
       if (Math.abs(st.target - st.roll) < 0.0004) st.roll = st.target;
@@ -1121,7 +1129,7 @@ const CSS = `
   .cs-group-tabs{top:72px;left:12px;right:12px;transform:none;max-width:none;gap:5px;flex-wrap:wrap;justify-content:center}
   .cs-group-tab{min-height:44px;padding:0 10px;font-size:9.5px;gap:4px;white-space:nowrap}
   .cs-stage{top:164px;bottom:84px;overflow:hidden}
-  .cs-card{top:80%}
+  .cs-card{top:80%;box-shadow:0 8px 18px -10px rgb(0 0 0 / .32)}
   .cs-label{top:128px;transform:none;max-width:45vw}
   .cs-big{font-size:clamp(13px,3.5vw,15px)}
   .cs-tag{display:none}
