@@ -465,7 +465,7 @@ export function CoverflowCarousel({
               aria-label={`Inspect ${slide.title ?? `slide ${index + 1}`}`}
               aria-current={index === selected ? "true" : undefined}
               onClick={() => goTo(index)}
-              className="inline-flex h-8 w-8 items-center justify-center rounded-full"
+              className="inline-flex h-11 min-w-[28px] sm:w-8 items-center justify-center rounded-full"
             >
               <span
                 className={cn(

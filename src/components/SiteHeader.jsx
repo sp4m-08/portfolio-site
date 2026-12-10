@@ -183,39 +183,40 @@ export default function SiteHeader({ onOpenCli, playIntro = true }) {
             type="button"
             onClick={onOpenCli}
             aria-label="Open interactive CLI terminal (Ctrl+K)"
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-3 font-mono text-[12px] font-medium text-[var(--color-foreground)] transition-colors hover:border-[var(--color-accent)]"
+            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-2 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-3 font-mono text-[12px] font-medium text-[var(--color-foreground)] transition-colors hover:border-[var(--color-accent)]"
           >
             <Terminal size={14} strokeWidth={1.75} aria-hidden="true" />
             <span className="hidden sm:inline">CLI</span>
             <span className="hidden xl:inline text-[11px] text-[var(--color-muted)]">Ctrl+K</span>
           </button>
 
-          <SplitButton
-            label="Resumes"
-            icon={<FileDown size={14} strokeWidth={1.75} />}
-            onClick={() => triggerDownload(profile.resume, "Saunok_Roy_Core_Resume.pdf")}
-            menuLabel="Choose resume PDF to download"
-            panelWidth={220}
-            className="hidden lg:inline-flex"
-            menuItems={[
-              {
-                id: "core-resume",
-                label: "Core Resume",
-                hint: "ECE",
-                icon: <FileDown size={14} />,
-                onSelect: () =>
-                  triggerDownload(profile.resume, "Saunok_Roy_Core_Resume.pdf"),
-              },
-              {
-                id: "cs-resume",
-                label: "CS Resume",
-                hint: "SWE",
-                icon: <FileDown size={14} />,
-                onSelect: () =>
-                  triggerDownload(profile.resumeCs, "Saunok_Roy_CS_Resume.pdf"),
-              },
-            ]}
-          />
+          <div className="hidden lg:inline-flex">
+            <SplitButton
+              label="Resumes"
+              icon={<FileDown size={14} strokeWidth={1.75} />}
+              onClick={() => triggerDownload(profile.resume, "Saunok_Roy_Core_Resume.pdf")}
+              menuLabel="Choose resume PDF to download"
+              panelWidth={220}
+              menuItems={[
+                {
+                  id: "core-resume",
+                  label: "Core Resume",
+                  hint: "ECE",
+                  icon: <FileDown size={14} />,
+                  onSelect: () =>
+                    triggerDownload(profile.resume, "Saunok_Roy_Core_Resume.pdf"),
+                },
+                {
+                  id: "cs-resume",
+                  label: "CS Resume",
+                  hint: "SWE",
+                  icon: <FileDown size={14} />,
+                  onSelect: () =>
+                    triggerDownload(profile.resumeCs, "Saunok_Roy_CS_Resume.pdf"),
+                },
+              ]}
+            />
+          </div>
 
           <a
             href="#contact"

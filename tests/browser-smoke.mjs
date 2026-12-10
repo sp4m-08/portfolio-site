@@ -291,15 +291,33 @@ async function runMobileChecks(browser, check) {
       const drawer = page.locator("#mobile-nav-drawer");
       await drawer.waitFor({ state: "visible" });
 
-      const overflow = await page.evaluate(() => ({
-        scrollWidth: document.documentElement.scrollWidth,
-        innerWidth: window.innerWidth,
-      }));
+      const overflow = await page.evaluate(() => {
+        const headerOverflow = [...document.querySelectorAll("header button, header a")]
+          .filter((el) => {
+            const r = el.getBoundingClientRect();
+            return r.width > 0 && r.height > 0;
+          })
+          .some((el) => el.getBoundingClientRect().right > window.innerWidth);
+        return {
+          scrollWidth: document.documentElement.scrollWidth,
+          innerWidth: window.innerWidth,
+          headerOverflow,
+        };
+      });
       assert.ok(
-        overflow.scrollWidth <= overflow.innerWidth,
-        `Mobile horizontal overflow: scrollWidth=${overflow.scrollWidth} > innerWidth=${overflow.innerWidth}`
+        overflow.scrollWidth <= overflow.innerWidth && !overflow.headerOverflow,
+        `Mobile horizontal overflow: scrollWidth=${overflow.scrollWidth} > innerWidth=${overflow.innerWidth} or headerOverflow=${overflow.headerOverflow}`
       );
-      return `scrollWidth=${overflow.scrollWidth} <= innerWidth=${overflow.innerWidth}`;
+      await menuButton.click();
+      await page.locator("#patents").scrollIntoViewIfNeeded();
+      await page.locator("#patents .cs-group-tabs").waitFor({ state: "visible" });
+      const patOverlap = await page.evaluate(() => {
+        const tabs = document.querySelector("#patents .cs-group-tabs")?.getBoundingClientRect();
+        const label = document.querySelector("#patents .cs-left")?.getBoundingClientRect();
+        return tabs && label ? tabs.bottom > label.top : false;
+      });
+      assert.equal(patOverlap, false, "Patents group tabs overlap label on mobile");
+      return `scrollWidth=${overflow.scrollWidth} <= innerWidth=${overflow.innerWidth}, headerFits=true, patentsClear=true`;
     });
 
     await check("mobile: zero pageerror, console.error, and failed local requests", async () => {

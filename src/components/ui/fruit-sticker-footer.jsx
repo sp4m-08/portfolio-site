@@ -407,6 +407,7 @@ const CSS = `
 .fsf-ch{display:inline-block;transition:translate .4s ${EASE_SPRING},rotate .4s ${EASE_SPRING}}
 .fsf-ch:hover{translate:0 -.06em;rotate:-3deg}
 .fsf-script{position:relative;display:inline-block;height:1em;margin-left:.05em;transition:width .65s ${EASE_OUT};cursor:pointer;letter-spacing:0;border-radius:.12em;-webkit-user-select:none;user-select:none}
+.fsf-script::before{content:"";position:absolute;inset:-8px -4px}
 .fsf-script:focus-visible{outline:.025em solid var(--fsf-accent);outline-offset:.06em}
 .fsf-script svg{position:absolute;overflow:visible;max-width:none;pointer-events:none;transform-origin:20% 70%}
 .fsf-g{transform-box:fill-box;transform-origin:50% 100%}
@@ -487,8 +488,8 @@ const CSS = `
 @keyframes fsf-boing{0%{transform:none}40%{transform:scale(1.18) rotate(-8deg)}100%{transform:none}}
 @keyframes fsf-hop{0%{transform:none}45%{transform:translateY(-160%)}46%{transform:translateY(160%)}100%{transform:none}}
 @container (max-width: 640px){
-  .fsf-cluster{font-size:10.4cqw}
-  .fsf-stage{padding:24cqw 4cqw 18cqw}
+  .fsf-cluster{font-size:9cqw}
+  .fsf-stage{padding:24cqw 10cqw 18cqw}
   .fsf-contact{flex-direction:column;gap:1.1rem}
   .fsf-bar{flex-direction:column-reverse;gap:.75rem;text-align:center}
 }

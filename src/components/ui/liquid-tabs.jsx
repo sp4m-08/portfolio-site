@@ -11,8 +11,8 @@ import {
 } from "./ui-interaction-motion";
 
 const SIZES = {
-  sm: { row: "h-9 p-[3px]", tab: "px-3 text-[12px] gap-1.5 [&_svg]:size-3.5" },
-  md: { row: "h-11 p-1", tab: "px-3.5 text-[12.5px] gap-2 [&_svg]:size-3.5" },
+  sm: { row: "h-10 p-[3px]", tab: "px-3 text-[12px] gap-1.5 [&_svg]:size-3.5" },
+  md: { row: "h-[50px] p-[3px]", tab: "px-3.5 text-[12.5px] gap-2 [&_svg]:size-3.5" },
   lg: { row: "h-12 p-[5px]", tab: "px-5 text-[14px] gap-2 [&_svg]:size-[18px]" },
 };
 
