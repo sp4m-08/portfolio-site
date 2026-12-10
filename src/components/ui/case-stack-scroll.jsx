@@ -77,10 +77,6 @@ function cardPose(k, roll, hover, lift, n) {
 const useIsoLayoutEffect =
   typeof window === "undefined" ? useEffect : useLayoutEffect;
 
-const isReducedMotion = () =>
-  typeof window !== "undefined" &&
-  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
 const FACE_ICON_MAP = {
   terminal: FileText,
   foundry: Cpu,
@@ -392,6 +388,9 @@ export default function CaseStackScroll({
   const cursorRef = useRef(null);
   const triggerRef = useRef(null);
   const onSelectRef = useRef(onSelect);
+  const isVisibleRef = useRef(true);
+  const reducedMotionRef = useRef(false);
+  const wakeRef = useRef(null);
 
   const state = useRef({
     roll: 0,
@@ -462,8 +461,33 @@ export default function CaseStackScroll({
       }
     };
 
+    const mq =
+      typeof window !== "undefined"
+        ? window.matchMedia("(prefers-reduced-motion: reduce)")
+        : null;
+    reducedMotionRef.current = Boolean(mq?.matches);
+
+    let isTicking = false;
+
+    const stopTicker = () => {
+      if (!isTicking) return;
+      isTicking = false;
+      gsap.ticker.remove(tick);
+    };
+
+    const startTicker = () => {
+      if (isTicking || !isVisibleRef.current || document.hidden) return;
+      isTicking = true;
+      gsap.ticker.add(tick);
+    };
+
     const tick = () => {
-      const reduced = isReducedMotion();
+      if (!isVisibleRef.current || document.hidden) {
+        stopTicker();
+        return;
+      }
+
+      const reduced = reducedMotionRef.current;
       const ease = reduced ? 1 : 0.095;
       const prevRoll = st.roll;
       st.roll += (st.target - st.roll) * ease;
@@ -495,7 +519,51 @@ export default function CaseStackScroll({
         st.lastHoverRendered = st.hover;
         place();
       }
+
+      if (
+        Math.abs(st.target - st.roll) < 0.0004 &&
+        !liftsMoving &&
+        st.lastRollRendered === st.roll &&
+        st.lastHoverRendered === st.hover
+      ) {
+        stopTicker();
+      }
     };
+
+    wakeRef.current = startTicker;
+
+    const onMq = () => {
+      reducedMotionRef.current = Boolean(mq?.matches);
+      startTicker();
+    };
+    mq?.addEventListener("change", onMq);
+
+    const observeTarget = trackRef.current || root;
+    const io =
+      typeof IntersectionObserver !== "undefined"
+        ? new IntersectionObserver(
+            (entries) => {
+              const visible = entries.some((e) => e.isIntersecting);
+              isVisibleRef.current = visible;
+              if (visible) {
+                startTicker();
+              } else {
+                stopTicker();
+              }
+            },
+            { rootMargin: "160px" }
+          )
+        : null;
+    if (io && observeTarget) io.observe(observeTarget);
+
+    const onVisibility = () => {
+      if (document.hidden) {
+        stopTicker();
+      } else {
+        startTicker();
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibility);
 
     size();
     place();
@@ -504,10 +572,15 @@ export default function CaseStackScroll({
       place();
     });
     ro.observe(root);
-    gsap.ticker.add(tick);
+    startTicker();
+
     return () => {
+      wakeRef.current = null;
+      mq?.removeEventListener("change", onMq);
+      document.removeEventListener("visibilitychange", onVisibility);
+      io?.disconnect();
       ro.disconnect();
-      gsap.ticker.remove(tick);
+      stopTicker();
     };
   }, [n, cards]);
 
@@ -521,13 +594,16 @@ export default function CaseStackScroll({
       end: "bottom bottom",
       onUpdate: (self) => {
         stData.target = clamp(self.progress, 0, 1) * Math.max(0, n - 1);
+        wakeRef.current?.();
       },
       onRefresh: (self) => {
         stData.target = clamp(self.progress, 0, 1) * Math.max(0, n - 1);
+        wakeRef.current?.();
       },
     });
     triggerRef.current = st;
     stData.target = clamp(st.progress, 0, 1) * Math.max(0, n - 1);
+    wakeRef.current?.();
     return () => {
       st.kill();
       triggerRef.current = null;
@@ -550,10 +626,12 @@ export default function CaseStackScroll({
       const px = e.deltaMode === 1 ? e.deltaX * 32 : e.deltaX;
       const next = st.target + px / 420;
       st.target = scrollSync ? clamp(next, 0, n - 1) : next;
+      wakeRef.current?.();
       clearTimeout(snapTimer);
       snapTimer = window.setTimeout(() => {
         const rounded = Math.round(st.target);
         st.target = rounded;
+        wakeRef.current?.();
         if (scrollSync && triggerRef.current) {
           const trig = triggerRef.current;
           const top =
@@ -562,7 +640,7 @@ export default function CaseStackScroll({
               : trig.start;
           window.scrollTo({
             top,
-            behavior: isReducedMotion() ? "auto" : "smooth",
+            behavior: reducedMotionRef.current ? "auto" : "smooth",
           });
         }
       }, 160);
@@ -584,6 +662,7 @@ export default function CaseStackScroll({
       if (drag.moved) {
         const next = drag.t + d / (st.ch * 0.42);
         st.target = scrollSync ? clamp(next, 0, n - 1) : next;
+        wakeRef.current?.();
       }
     };
     const onUp = (e) => {
@@ -593,6 +672,7 @@ export default function CaseStackScroll({
           ? clamp(Math.round(st.target), 0, n - 1)
           : Math.round(st.target);
         st.target = rounded;
+        wakeRef.current?.();
         if (scrollSync && triggerRef.current) {
           const trig = triggerRef.current;
           const top =
@@ -601,7 +681,7 @@ export default function CaseStackScroll({
               : trig.start;
           window.scrollTo({
             top,
-            behavior: isReducedMotion() ? "auto" : "smooth",
+            behavior: reducedMotionRef.current ? "auto" : "smooth",
           });
         }
         root.addEventListener("click", (c) => c.stopPropagation(), {
@@ -633,37 +713,58 @@ export default function CaseStackScroll({
     const cur = cursorRef.current;
     if (!root || !cur) return;
     const x = gsap.quickTo(cur, "x", {
-      duration: isReducedMotion() ? 0 : 0.35,
+      duration: reducedMotionRef.current ? 0 : 0.35,
       ease: "power3.out",
     });
     const y = gsap.quickTo(cur, "y", {
-      duration: isReducedMotion() ? 0 : 0.35,
+      duration: reducedMotionRef.current ? 0 : 0.35,
       ease: "power3.out",
     });
-    const onMove = (e) => {
-      if (e.pointerType !== "mouse") return;
-      const r = root.getBoundingClientRect();
-      x(e.clientX - r.left);
-      y(e.clientY - r.top);
+
+    let rootRect = null;
+    let rectDirty = true;
+    const markDirty = () => {
+      rectDirty = true;
     };
-    root.addEventListener("pointermove", onMove);
-    return () => root.removeEventListener("pointermove", onMove);
+    const ro = new ResizeObserver(markDirty);
+    ro.observe(root);
+    window.addEventListener("scroll", markDirty, { passive: true });
+    window.addEventListener("resize", markDirty, { passive: true });
+
+    const onMove = (e) => {
+      if (e.pointerType !== "mouse" || state.current.hover < 0) return;
+      if (rectDirty || !rootRect) {
+        rootRect = root.getBoundingClientRect();
+        rectDirty = false;
+      }
+      x(e.clientX - rootRect.left);
+      y(e.clientY - rootRect.top);
+    };
+    root.addEventListener("pointermove", onMove, { passive: true });
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("scroll", markDirty);
+      window.removeEventListener("resize", markDirty);
+      root.removeEventListener("pointermove", onMove);
+    };
   }, []);
 
   const setLift = (k) => {
     state.current.hover = k;
     setHover(k);
+    wakeRef.current?.();
   };
 
   const jumpToIndex = (index) => {
     const clampedIdx = clamp(index, 0, Math.max(0, n - 1));
     state.current.target = clampedIdx;
+    wakeRef.current?.();
     if (scrollSync && triggerRef.current && n > 1) {
       const trig = triggerRef.current;
       const top = trig.start + ((trig.end - trig.start) * clampedIdx) / (n - 1);
       window.scrollTo({
         top,
-        behavior: isReducedMotion() ? "auto" : "smooth",
+        behavior: reducedMotionRef.current ? "auto" : "smooth",
       });
     }
   };
@@ -674,6 +775,7 @@ export default function CaseStackScroll({
       jumpToIndex(base + delta);
     } else {
       state.current.target = base + delta;
+      wakeRef.current?.();
     }
   };
 
@@ -886,7 +988,7 @@ const CSS = `
 .cs-group-tab-on:hover{background:var(--color-accent,#1D4ED8)}
 .cs-group-code,.cs-group-cnt{opacity:.78;font-size:10px}
 .cs-card{position:absolute;left:50%;top:88%;width:var(--cs-cw);height:var(--cs-ch);margin-top:calc(var(--cs-ch) / -2);padding:0;border:1px solid color-mix(in srgb,var(--color-foreground,#141416) 14%,transparent);border-radius:10px;background:#111;cursor:pointer;transform-origin:50% 50%;backface-visibility:hidden;will-change:transform;contain:layout style paint;outline:none;overflow:hidden;box-shadow:0 -1px 0 rgb(0 0 0 / .08),0 18px 42px -20px rgb(0 0 0 / .42)}
-.cs-card::after{content:"";position:absolute;inset:0;background:#000;opacity:var(--cs-shade,0);pointer-events:none;transition:opacity .2s}
+.cs-card::after{content:"";position:absolute;inset:0;background:#000;opacity:var(--cs-shade,0);pointer-events:none}
 .cs-card:focus-visible{outline:2px solid var(--color-accent,#1D4ED8);outline-offset:4px}
 .cs-card-in{position:absolute;inset:0;overflow:hidden;display:block}
 .cs-card-in img{width:100%;height:100%;object-fit:cover;object-position:top;display:block}
@@ -1026,6 +1128,6 @@ const CSS = `
   .cs-tag{display:none}
 }
 @media (prefers-reduced-motion: reduce){
-  .cs-cursor span,.cs-card::after,.cs-cta,.cs-step-btn{transition:none}
+  .cs-cursor span,.cs-cta,.cs-step-btn{transition:none}
 }
 `;

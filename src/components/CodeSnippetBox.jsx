@@ -1,21 +1,9 @@
-import { useState } from "react";
-import { Check, Copy } from "lucide-react";
+import { CopyButton } from "./ui/copy-button";
 
 export default function CodeSnippetBox({ lines, file = "snippet.txt" }) {
-  const [copied, setCopied] = useState(false);
-
   if (!lines || lines.length === 0) return null;
 
-  const handleCopy = async () => {
-    const raw = lines.map(([text]) => text).join("\n");
-    try {
-      await navigator.clipboard.writeText(raw);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1800);
-    } catch {
-      // ignore clipboard errors in restricted contexts
-    }
-  };
+  const raw = lines.map(([text]) => text).join("\n");
 
   return (
     <div className="overflow-hidden rounded-xl border border-white/10 bg-[#0D0F14] text-[#E5E7EB]">
@@ -23,24 +11,15 @@ export default function CodeSnippetBox({ lines, file = "snippet.txt" }) {
         <span className="font-mono text-[11.5px] tracking-wide text-[#9CA3AF]">
           {file}
         </span>
-        <button
-          type="button"
-          onClick={handleCopy}
+        <CopyButton
+          text={raw}
+          label="Copy"
+          copiedLabel="Copied"
+          showLabel
+          size="xs"
+          variant="dark"
           aria-label={`Copy ${file} snippet`}
-          className="inline-flex min-h-[32px] items-center gap-1.5 rounded-md border border-white/15 bg-white/5 px-2.5 font-mono text-[11px] text-[#E5E7EB] transition-colors hover:border-[#60A5FA]"
-        >
-          {copied ? (
-            <>
-              <Check size={12} aria-hidden="true" />
-              <span>Copied</span>
-            </>
-          ) : (
-            <>
-              <Copy size={12} aria-hidden="true" />
-              <span>Copy</span>
-            </>
-          )}
-        </button>
+        />
       </div>
       <div className="overflow-x-auto px-4 py-4">
         {lines.map(([text, kind], i) => (

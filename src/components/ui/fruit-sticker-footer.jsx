@@ -426,8 +426,9 @@ const CSS = `
 .fsf-stk.is-top{z-index:4}
 .fsf-stk-in,.fsf-stk-bob{width:100%;height:100%}
 .fsf-stk-bob{animation:fsf-bob 6s ease-in-out infinite;animation-delay:var(--bd)}
-.fsf-stk.is-drag .fsf-stk-bob{animation-play-state:paused}
-.fsf-stk-body{position:relative;display:flex;align-items:center;justify-content:center;width:100%;height:100%;border-radius:50%;border:1px solid rgba(128,128,128,.22);overflow:hidden;background:var(--c);rotate:var(--r);cursor:grab;transition:background-color .2s;box-shadow:inset 0 0 0 .028em rgba(255,255,255,.42),inset 0 -.045em .08em rgba(0,0,0,.1),0 calc(.018em + var(--lift,0) * .14em) calc(.035em + var(--lift,0) * .2em) rgba(10,12,18,calc(.24 + var(--lift,0) * .1))}
+.fsf:not([data-visible]) .fsf-stk-bob,.fsf-stk.is-drag .fsf-stk-bob{animation-play-state:paused}
+.fsf-stk-body{position:relative;display:flex;align-items:center;justify-content:center;width:100%;height:100%;border-radius:50%;border:1px solid rgba(128,128,128,.22);overflow:hidden;background:var(--c);rotate:var(--r);cursor:grab;transition:background-color .2s,box-shadow .22s ease;box-shadow:inset 0 0 0 .028em rgba(255,255,255,.42),inset 0 -.045em .08em rgba(0,0,0,.1),0 .024em .045em rgba(10,12,18,.24)}
+.fsf-stk-body:hover,.fsf-stk.is-drag .fsf-stk-body{box-shadow:inset 0 0 0 .028em rgba(255,255,255,.42),inset 0 -.045em .08em rgba(0,0,0,.1),0 .14em .22em rgba(10,12,18,.34)}
 .fsf-stk.is-drag .fsf-stk-body{cursor:grabbing}
 .fsf-stk-body::after{content:"";position:absolute;inset:-30%;background:linear-gradient(115deg,transparent 38%,rgba(255,255,255,.5) 49%,transparent 60%);transform:translateX(-75%);transition:transform .85s ${EASE_OUT};pointer-events:none}
 .fsf-stk-body:hover::after,.fsf-stk-body:focus-visible::after,.fsf-stk.is-drag .fsf-stk-body::after{transform:translateX(75%)}
@@ -441,12 +442,9 @@ const CSS = `
 .fsf-mail-ico{position:relative;display:grid;place-items:center;width:2em;height:2em;border-radius:50%;background:var(--fsf-accent);color:var(--color-accent-contrast);flex:none;transition:rotate .45s ${EASE_SPRING}}
 .fsf-mail:hover .fsf-mail-ico{rotate:-12deg}
 .fsf-mail-ico svg{width:1.05em;height:1.05em;max-width:none;overflow:visible}
-.fsf-mail-tag{position:relative;display:inline-grid;font-size:.78em;color:var(--fsf-muted);transition:color .3s}
-.fsf-mail-tag>span{grid-area:1/1;transition:opacity .25s,translate .35s ${EASE_SPRING}}
+.fsf-mail-tag{position:relative;display:inline-flex;align-items:center;font-size:.78em;color:var(--fsf-muted);transition:color .3s}
 .fsf-mail:hover .fsf-mail-tag{color:inherit;opacity:.85}
-.fsf-mail-tag .is-done{opacity:0;translate:0 .6em;color:var(--fsf-accent);font-weight:600}
-.fsf-mail.is-copied .fsf-mail-tag .is-idle{opacity:0;translate:0 -.6em}
-.fsf-mail.is-copied .fsf-mail-tag .is-done{opacity:1;translate:0 0}
+.fsf-mail.is-copied .fsf-mail-tag{color:var(--fsf-accent);font-weight:600}
 .fsf-mail.is-copied .fsf-mail-ico{animation:fsf-boing .5s ${EASE_SPRING}}
 .fsf-links{display:flex;flex-wrap:wrap;justify-content:center;gap:.5rem 1.5rem;margin:0;padding:0;list-style:none}
 .fsf-link{position:relative;display:inline-flex;align-items:center;min-height:44px;padding:.25em 0;color:var(--fsf-muted);transition:color .25s}
@@ -555,6 +553,7 @@ export default function FruitStickerFooter({
 
   const words = farewells.length ? farewells : ["bye!"];
   const [inView, setInView] = useState(false);
+  const [entered, setEntered] = useState(false);
   const [wordIndex, setWordIndex] = useState(0);
   const [erasing, setErasing] = useState(false);
   const [redraw, setRedraw] = useState(false);
@@ -577,6 +576,9 @@ export default function FruitStickerFooter({
     py: 0,
     tpx: 0,
     tpy: 0,
+    clusterWidth: 0,
+    rootRect: null,
+    rectDirty: true,
     s: stickers.map(() => makeMotion()),
   });
 
@@ -590,9 +592,8 @@ export default function FruitStickerFooter({
 
   const step = useCallback(() => {
     const a = anim.current;
-    const cluster = clusterRef.current;
-    if (!cluster) return;
-    const W = cluster.offsetWidth || 1;
+    if (!clusterRef.current) return;
+    const W = a.clusterWidth || 1;
     let busy = false;
     if (!a.reduced) {
       a.px += (a.tpx - a.px) * 0.07;
@@ -634,7 +635,6 @@ export default function FruitStickerFooter({
         }
       }
       el.style.transform = `translate3d(${s.x.toFixed(2)}px,${s.y.toFixed(2)}px,0) rotate(${s.tilt.toFixed(2)}deg) scale(${(1 + s.lift * 0.08).toFixed(4)})`;
-      el.style.setProperty("--lift", s.lift.toFixed(3));
     });
     a.raf = busy && stepRef.current ? requestAnimationFrame(stepRef.current) : 0;
   }, []);
@@ -659,27 +659,51 @@ export default function FruitStickerFooter({
     };
     mq.addEventListener("change", onMq);
 
+    const updateMetrics = () => {
+      if (clusterRef.current) {
+        a.clusterWidth = clusterRef.current.offsetWidth || 1;
+      }
+      a.rootRect = root.getBoundingClientRect();
+      a.rectDirty = false;
+    };
+    const markRectDirty = () => {
+      a.rectDirty = true;
+    };
+    updateMetrics();
+
     let io;
     if (a.reduced || typeof IntersectionObserver === "undefined") {
-      setTimeout(() => setInView(true), 0);
+      setTimeout(() => {
+        setInView(true);
+        setEntered(true);
+      }, 0);
     } else {
       io = new IntersectionObserver(
         (entries) => {
-          if (entries.some((e) => e.isIntersecting)) {
-            setInView(true);
-            io?.disconnect();
+          const visible = entries.some((e) => e.isIntersecting);
+          setInView(visible);
+          if (entries.some((e) => e.isIntersecting && e.intersectionRatio >= 0.2)) {
+            setEntered(true);
           }
         },
-        { threshold: 0.2 }
+        { threshold: [0, 0.2] }
       );
       io.observe(root);
     }
-    const ro = new ResizeObserver(() => kick());
+    const ro = new ResizeObserver(() => {
+      updateMetrics();
+      kick();
+    });
+    ro.observe(root);
     if (clusterRef.current) ro.observe(clusterRef.current);
+    window.addEventListener("scroll", markRectDirty, { passive: true });
+    window.addEventListener("resize", markRectDirty, { passive: true });
     return () => {
       mq.removeEventListener("change", onMq);
       io?.disconnect();
       ro.disconnect();
+      window.removeEventListener("scroll", markRectDirty);
+      window.removeEventListener("resize", markRectDirty);
       cancelAnimationFrame(a.raf);
       a.raf = 0;
     };
@@ -798,7 +822,7 @@ export default function FruitStickerFooter({
   const onStickerMove = (e, i) => {
     const s = anim.current.s[i];
     if (!s || !s.drag) return;
-    const W = clusterRef.current?.offsetWidth || 1;
+    const W = anim.current.clusterWidth || 1;
     const dx = e.clientX - s.sx;
     const dy = e.clientY - s.sy;
     if (!s.moved && Math.hypot(dx, dy) > 5) s.moved = true;
@@ -859,9 +883,15 @@ export default function FruitStickerFooter({
 
   const onPointerMove = (e) => {
     if (e.pointerType !== "mouse") return;
-    const r = e.currentTarget.getBoundingClientRect();
-    anim.current.tpx = ((e.clientX - r.left) / r.width) * 2 - 1;
-    anim.current.tpy = ((e.clientY - r.top) / r.height) * 2 - 1;
+    const a = anim.current;
+    if (a.rectDirty || !a.rootRect) {
+      a.rootRect = e.currentTarget.getBoundingClientRect();
+      a.rectDirty = false;
+    }
+    const r = a.rootRect;
+    if (!r.width || !r.height) return;
+    a.tpx = ((e.clientX - r.left) / r.width) * 2 - 1;
+    a.tpy = ((e.clientY - r.top) / r.height) * 2 - 1;
     kick();
   };
   const onPointerLeave = () => {
@@ -999,6 +1029,7 @@ export default function FruitStickerFooter({
                 bodyEls.current[i] = el;
               }}
               className="fsf-stk-body"
+              data-cursor="Swap / Drag"
               style={{
                 "--c": paper,
                 "--r": `${spec.rotate ?? 0}deg`,
@@ -1028,7 +1059,8 @@ export default function FruitStickerFooter({
       ref={rootRef}
       className={`fsf ${className}`.trim()}
       style={rootStyle}
-      data-in={inView ? "" : undefined}
+      data-in={entered ? "" : undefined}
+      data-visible={inView ? "" : undefined}
       onPointerMove={onPointerMove}
       onPointerLeave={onPointerLeave}
     >
@@ -1104,8 +1136,7 @@ export default function FruitStickerFooter({
           </span>
           <span>{email}</span>
           <span className="fsf-mail-tag" aria-hidden="true">
-            <span className="is-idle">copy</span>
-            <span className="is-done">copied!</span>
+            {copied ? "copied!" : "copy"}
           </span>
           <span className="fsf-sr" role="status">
             {copied ? "Email address copied" : ""}

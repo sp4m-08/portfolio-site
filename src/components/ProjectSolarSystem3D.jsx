@@ -60,6 +60,9 @@ export default function ProjectSolarSystem3D({ onSelectProject }) {
   const [isZooming, setIsZooming] = useState(false);
   const [targetPlanetInfo, setTargetPlanetInfo] = useState(null);
   const [isOrbitPaused, setIsOrbitPaused] = useState(false);
+  const isOrbitPausedRef = useRef(false);
+  const syncLoopRef = useRef(null);
+  const renderFrameRef = useRef(null);
 
   const sceneStateRef = useRef({
     scene: null,
@@ -105,16 +108,30 @@ export default function ProjectSolarSystem3D({ onSelectProject }) {
         z: targetZ,
         duration: 0.9,
         ease: "power2.inOut",
+        onUpdate: () => {
+          renderFrameRef.current?.();
+        },
         onComplete: () => {
           setIsZooming(false);
           setSelectedProject(proj);
           setShowModal(true);
+          renderFrameRef.current?.();
           if (onSelectProject) onSelectProject(proj);
         },
       });
     },
     [onSelectProject]
   );
+
+  const zoomIntoPlanetRef = useRef(zoomIntoPlanet);
+  useEffect(() => {
+    zoomIntoPlanetRef.current = zoomIntoPlanet;
+  }, [zoomIntoPlanet]);
+
+  useEffect(() => {
+    isOrbitPausedRef.current = isOrbitPaused;
+    syncLoopRef.current?.();
+  }, [isOrbitPaused]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -261,106 +278,48 @@ export default function ProjectSolarSystem3D({ onSelectProject }) {
     state.planets = planets;
     state.orbitGroups = orbitGroups;
 
-    const onMouseDown = (e) => {
-      state.isDragging = true;
-      state.prevMousePos = { x: e.clientX, y: e.clientY };
-    };
-    const onMouseUp = () => {
-      state.isDragging = false;
-    };
-    const onMouseMove = (e) => {
-      const rect = container.getBoundingClientRect();
-      state.mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-      state.mouse.y = -(((e.clientY - rect.top) / rect.height) * 2 - 1);
-
-      if (state.isDragging && !state.isZoomed) {
-        const deltaX = e.clientX - state.prevMousePos.x;
-        const deltaY = e.clientY - state.prevMousePos.y;
-        state.rotationVelocity.y = deltaX * 0.005;
-        state.rotationVelocity.x = deltaY * 0.005;
-        universeGroup.rotation.y += state.rotationVelocity.y;
-        universeGroup.rotation.x += state.rotationVelocity.x;
-        state.prevMousePos = { x: e.clientX, y: e.clientY };
-      }
-    };
-
-    const onCanvasClick = (e) => {
-      if (state.isZoomed) return;
-      const rect = container.getBoundingClientRect();
-      const x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-      const y = -(((e.clientY - rect.top) / rect.height) * 2 - 1);
-      state.raycaster.setFromCamera({ x, y }, camera);
-      const intersects = state.raycaster.intersectObjects(planets, true);
-      if (intersects.length > 0) {
-        let hitMesh = intersects[0].object;
-        while (hitMesh && !hitMesh.userData.project && hitMesh.parent) hitMesh = hitMesh.parent;
-        if (hitMesh?.userData?.project) zoomIntoPlanet(hitMesh.userData.project);
-      }
-    };
-
-    const onWheel = (e) => {
-      e.preventDefault();
-      if (state.isZoomed) return;
-      const zoomDelta = e.deltaY * 0.015;
-      const newZ = Math.max(9, Math.min(28, camera.position.z + zoomDelta));
-      camera.position.z = newZ;
-      camera.position.y = (newZ / 18) * 11;
-    };
-
-    let touchStart = { x: 0, y: 0 };
-    const onTouchStart = (e) => {
-      if (e.touches.length === 1) touchStart = { x: e.touches[0].clientX, y: e.touches[0].clientY };
-    };
-    const onTouchMove = (e) => {
-      if (e.touches.length === 1 && !state.isZoomed) {
-        const dx = e.touches[0].clientX - touchStart.x;
-        const dy = e.touches[0].clientY - touchStart.y;
-        if (Math.abs(dx) > Math.abs(dy)) {
-          universeGroup.rotation.y += dx * 0.008;
-        }
-        touchStart = { x: e.touches[0].clientX, y: e.touches[0].clientY };
-      }
-    };
-
-    canvas.addEventListener("mousedown", onMouseDown);
-    window.addEventListener("mouseup", onMouseUp);
-    canvas.addEventListener("mousemove", onMouseMove);
-    canvas.addEventListener("click", onCanvasClick);
-    canvas.addEventListener("wheel", onWheel, { passive: false });
-    canvas.addEventListener("touchstart", onTouchStart, { passive: true });
-    canvas.addEventListener("touchmove", onTouchMove, { passive: true });
-
     let isVisible = true;
-    const observer = new IntersectionObserver(([entry]) => {
-      isVisible = entry.isIntersecting;
-    }, { rootMargin: "140px" });
-    observer.observe(container);
-
+    let isTabHidden = typeof document !== "undefined" ? document.hidden : false;
     let lastHoveredIdx = -1;
-    let reqId;
-    const animate = () => {
-      reqId = requestAnimationFrame(animate);
-      if (!isVisible) return;
+    let reqId = 0;
+
+    const shouldRunContinuous = () =>
+      isVisible && !isTabHidden && !isOrbitPausedRef.current;
+
+    const stepFrame = () => {
+      reqId = 0;
+      if (!isVisible || isTabHidden) return;
+
+      let needsAnotherFrame = shouldRunContinuous();
 
       if (!state.isDragging) {
-        state.rotationVelocity.x *= 0.92;
-        state.rotationVelocity.y *= 0.92;
-        universeGroup.rotation.y += state.rotationVelocity.y;
-        universeGroup.rotation.x += state.rotationVelocity.x;
+        if (
+          Math.abs(state.rotationVelocity.x) > 0.0001 ||
+          Math.abs(state.rotationVelocity.y) > 0.0001
+        ) {
+          state.rotationVelocity.x *= 0.92;
+          state.rotationVelocity.y *= 0.92;
+          universeGroup.rotation.y += state.rotationVelocity.y;
+          universeGroup.rotation.x += state.rotationVelocity.x;
+          needsAnotherFrame = true;
+        } else {
+          state.rotationVelocity.x = 0;
+          state.rotationVelocity.y = 0;
+        }
+      } else {
+        needsAnotherFrame = true;
       }
 
-      if (!reducedMotion && sun) {
-        sun.rotation.y += 0.006;
-        corona.rotation.x += 0.01;
-      }
-
-      if (!reducedMotion && !isOrbitPaused && !state.isZoomed) {
-        orbitGroups.forEach((og) => {
-          og.pivot.rotation.y += 0.0055 * og.speed;
-        });
-      }
-
-      if (!reducedMotion) {
+      if (!reducedMotion && !isOrbitPausedRef.current) {
+        if (sun) {
+          sun.rotation.y += 0.006;
+          corona.rotation.x += 0.01;
+        }
+        if (!state.isZoomed) {
+          orbitGroups.forEach((og) => {
+            og.pivot.rotation.y += 0.0055 * og.speed;
+          });
+        }
         planets.forEach((p) => {
           p.rotation.y += 0.012;
         });
@@ -390,8 +349,119 @@ export default function ProjectSolarSystem3D({ onSelectProject }) {
       }
 
       renderer.render(scene, camera);
+
+      if (needsAnotherFrame && isVisible && !isTabHidden) {
+        reqId = requestAnimationFrame(stepFrame);
+      }
     };
-    animate();
+
+    const requestFrame = () => {
+      if (!reqId && isVisible && !isTabHidden) {
+        reqId = requestAnimationFrame(stepFrame);
+      }
+    };
+
+    const syncLoop = () => {
+      if (shouldRunContinuous()) {
+        requestFrame();
+      } else if ((!isVisible || isTabHidden) && reqId) {
+        cancelAnimationFrame(reqId);
+        reqId = 0;
+      }
+    };
+
+    syncLoopRef.current = syncLoop;
+    renderFrameRef.current = requestFrame;
+
+    const onMouseDown = (e) => {
+      state.isDragging = true;
+      state.prevMousePos = { x: e.clientX, y: e.clientY };
+      requestFrame();
+    };
+    const onMouseUp = () => {
+      state.isDragging = false;
+    };
+    const onMouseMove = (e) => {
+      const rect = container.getBoundingClientRect();
+      state.mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      state.mouse.y = -(((e.clientY - rect.top) / rect.height) * 2 - 1);
+
+      if (state.isDragging && !state.isZoomed) {
+        const deltaX = e.clientX - state.prevMousePos.x;
+        const deltaY = e.clientY - state.prevMousePos.y;
+        state.rotationVelocity.y = deltaX * 0.005;
+        state.rotationVelocity.x = deltaY * 0.005;
+        universeGroup.rotation.y += state.rotationVelocity.y;
+        universeGroup.rotation.x += state.rotationVelocity.x;
+        state.prevMousePos = { x: e.clientX, y: e.clientY };
+      }
+      requestFrame();
+    };
+
+    const onCanvasClick = (e) => {
+      if (state.isZoomed) return;
+      const rect = container.getBoundingClientRect();
+      const x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      const y = -(((e.clientY - rect.top) / rect.height) * 2 - 1);
+      state.raycaster.setFromCamera({ x, y }, camera);
+      const intersects = state.raycaster.intersectObjects(planets, true);
+      if (intersects.length > 0) {
+        let hitMesh = intersects[0].object;
+        while (hitMesh && !hitMesh.userData.project && hitMesh.parent) hitMesh = hitMesh.parent;
+        if (hitMesh?.userData?.project) zoomIntoPlanetRef.current(hitMesh.userData.project);
+      }
+    };
+
+    const onWheel = (e) => {
+      e.preventDefault();
+      if (state.isZoomed) return;
+      const zoomDelta = e.deltaY * 0.015;
+      const newZ = Math.max(9, Math.min(28, camera.position.z + zoomDelta));
+      camera.position.z = newZ;
+      camera.position.y = (newZ / 18) * 11;
+      requestFrame();
+    };
+
+    let touchStart = { x: 0, y: 0 };
+    const onTouchStart = (e) => {
+      if (e.touches.length === 1) touchStart = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+    };
+    const onTouchMove = (e) => {
+      if (e.touches.length === 1 && !state.isZoomed) {
+        const dx = e.touches[0].clientX - touchStart.x;
+        const dy = e.touches[0].clientY - touchStart.y;
+        if (Math.abs(dx) > Math.abs(dy)) {
+          universeGroup.rotation.y += dx * 0.008;
+          requestFrame();
+        }
+        touchStart = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+      }
+    };
+
+    canvas.addEventListener("mousedown", onMouseDown);
+    window.addEventListener("mouseup", onMouseUp);
+    canvas.addEventListener("mousemove", onMouseMove);
+    canvas.addEventListener("click", onCanvasClick);
+    canvas.addEventListener("wheel", onWheel, { passive: false });
+    canvas.addEventListener("touchstart", onTouchStart, { passive: true });
+    canvas.addEventListener("touchmove", onTouchMove, { passive: true });
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        isVisible = entry.isIntersecting;
+        syncLoop();
+      },
+      { rootMargin: "140px" }
+    );
+    observer.observe(container);
+
+    const onVisibilityChange = () => {
+      isTabHidden = document.hidden;
+      syncLoop();
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
+
+    requestFrame();
 
     const onResize = () => {
       if (!container) return;
@@ -400,12 +470,17 @@ export default function ProjectSolarSystem3D({ onSelectProject }) {
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
+      requestFrame();
     };
     window.addEventListener("resize", onResize);
 
     return () => {
-      cancelAnimationFrame(reqId);
+      if (reqId) cancelAnimationFrame(reqId);
+      syncLoopRef.current = null;
+      renderFrameRef.current = null;
+      gsap.killTweensOf(camera.position);
       observer.disconnect();
+      document.removeEventListener("visibilitychange", onVisibilityChange);
       canvas.removeEventListener("mousedown", onMouseDown);
       window.removeEventListener("mouseup", onMouseUp);
       canvas.removeEventListener("mousemove", onMouseMove);
@@ -414,9 +489,30 @@ export default function ProjectSolarSystem3D({ onSelectProject }) {
       canvas.removeEventListener("touchstart", onTouchStart);
       canvas.removeEventListener("touchmove", onTouchMove);
       window.removeEventListener("resize", onResize);
+
+      scene.traverse((obj) => {
+        if (obj.geometry) {
+          obj.geometry.dispose();
+        }
+        if (obj.material) {
+          if (Array.isArray(obj.material)) {
+            obj.material.forEach((mat) => mat.dispose());
+          } else {
+            obj.material.dispose();
+          }
+        }
+      });
+      scene.clear();
       renderer.dispose();
+      state.scene = null;
+      state.camera = null;
+      state.renderer = null;
+      state.planets = [];
+      state.sun = null;
+      state.universeGroup = null;
+      state.orbitGroups = [];
     };
-  }, [isOrbitPaused, zoomIntoPlanet]);
+  }, []);
 
   const zoomBackToOrbit = () => {
     setShowModal(false);
@@ -431,8 +527,12 @@ export default function ProjectSolarSystem3D({ onSelectProject }) {
           z: 18,
           duration: 0.9,
           ease: "power3.out",
+          onUpdate: () => {
+            renderFrameRef.current?.();
+          },
           onComplete: () => {
             state.isZoomed = false;
+            renderFrameRef.current?.();
           },
         });
       } else {

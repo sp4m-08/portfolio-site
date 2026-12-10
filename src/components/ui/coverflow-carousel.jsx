@@ -35,6 +35,8 @@ export function CoverflowCarousel({
   const rafRef = React.useRef(null);
   const driftRafRef = React.useRef(null);
   const dragRef = React.useRef(null);
+  const visibleRef = React.useRef(true);
+  const startLoopRef = React.useRef(null);
 
   const [selected, setSelected] = React.useState(0);
   const selectedRef = React.useRef(0);
@@ -70,19 +72,40 @@ export function CoverflowCarousel({
       const ramp = Math.pow(distance, falloff);
       const tilt = Math.min(rotate * ramp, 82) * Math.sign(offset);
 
-      card.style.transform =
-        `translateX(calc(-50% + ${offset * pitch}px)) ` +
-        `translateZ(${-depth * width * ramp}px) rotateY(${-tilt}deg)`;
-
       const edge = loop ? Math.min(1, Math.max(0, count / 2 - distance)) : 1;
-      card.style.opacity = String(Math.max(0, 1 - fade * distance) * edge);
-      card.style.zIndex = String(100 - Math.round(distance));
+      const opacity = Math.max(0, 1 - fade * distance) * edge;
+      const opacityStr = opacity.toFixed(3);
+      const zIndexStr = String(100 - Math.round(distance));
+      const visStr = opacity <= 0.01 ? "hidden" : "visible";
+
+      const cache = card.__cf || (card.__cf = {});
+      if (visStr === "visible" || cache.visibility !== "hidden") {
+        card.style.transform =
+          `translateX(calc(-50% + ${offset * pitch}px)) ` +
+          `translateZ(${-depth * width * ramp}px) rotateY(${-tilt}deg)`;
+      }
+      if (cache.opacity !== opacityStr) {
+        cache.opacity = opacityStr;
+        card.style.opacity = opacityStr;
+      }
+      if (cache.zIndex !== zIndexStr) {
+        cache.zIndex = zIndexStr;
+        card.style.zIndex = zIndexStr;
+      }
+      if (cache.visibility !== visStr) {
+        cache.visibility = visStr;
+        card.style.visibility = visStr;
+      }
     });
   }, [count, depth, fade, falloff, gap, loop, rotate]);
 
   const settle = React.useCallback(
     (target) => {
       if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+      if (driftRafRef.current !== null) {
+        cancelAnimationFrame(driftRafRef.current);
+        driftRafRef.current = null;
+      }
       targetRef.current = target;
       updateSelected(indexAt(target));
 
@@ -92,6 +115,7 @@ export function CoverflowCarousel({
           posRef.current = target;
           paint();
           rafRef.current = null;
+          startLoopRef.current?.();
           return;
         }
         posRef.current += remaining * 0.16;
@@ -127,46 +151,102 @@ export function CoverflowCarousel({
     [clamp, settle]
   );
 
-  // Continuous infinite 60fps drift paused automatically when off-screen
+  // Continuous infinite 60fps drift paused automatically when off-screen, hidden, or dragging
   React.useEffect(() => {
-    if (!autoScroll || count <= 1) return;
+    if (!autoScroll || count <= 1) {
+      startLoopRef.current = null;
+      return;
+    }
     if (
       typeof window !== "undefined" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches
     ) {
+      startLoopRef.current = null;
       return;
     }
 
-    let isVisible = true;
+    let last = performance.now();
+    const tick = (now) => {
+      driftRafRef.current = null;
+      if (
+        !visibleRef.current ||
+        document.hidden ||
+        dragRef.current !== null ||
+        rafRef.current !== null
+      ) {
+        return;
+      }
+
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+
+      posRef.current = clamp(posRef.current + dt * autoScrollSpeed);
+      targetRef.current = posRef.current;
+      updateSelected(indexAt(posRef.current));
+      paint();
+
+      if (
+        visibleRef.current &&
+        !document.hidden &&
+        dragRef.current === null &&
+        rafRef.current === null
+      ) {
+        driftRafRef.current = requestAnimationFrame(tick);
+      }
+    };
+
+    const startLoop = () => {
+      if (
+        driftRafRef.current !== null ||
+        !visibleRef.current ||
+        document.hidden ||
+        dragRef.current !== null ||
+        rafRef.current !== null
+      ) {
+        return;
+      }
+      last = performance.now();
+      driftRafRef.current = requestAnimationFrame(tick);
+    };
+
+    startLoopRef.current = startLoop;
+
     const node = frameRef.current;
     const io =
       node && typeof IntersectionObserver !== "undefined"
         ? new IntersectionObserver(
             (entries) => {
-              isVisible = entries.some((e) => e.isIntersecting);
+              const isVisible = entries.some((e) => e.isIntersecting);
+              visibleRef.current = isVisible;
+              if (isVisible) {
+                startLoop();
+              } else if (driftRafRef.current !== null) {
+                cancelAnimationFrame(driftRafRef.current);
+                driftRafRef.current = null;
+              }
             },
             { rootMargin: "200px" }
           )
         : null;
     if (io && node) io.observe(node);
 
-    let last = performance.now();
-    const tick = (now) => {
-      const dt = Math.min(0.05, (now - last) / 1000);
-      last = now;
-
-      if (isVisible && dragRef.current === null && rafRef.current === null) {
-        posRef.current = clamp(posRef.current + dt * autoScrollSpeed);
-        targetRef.current = posRef.current;
-        updateSelected(indexAt(posRef.current));
-        paint();
+    const onVisibility = () => {
+      if (document.hidden) {
+        if (driftRafRef.current !== null) {
+          cancelAnimationFrame(driftRafRef.current);
+          driftRafRef.current = null;
+        }
+      } else {
+        startLoop();
       }
-      driftRafRef.current = requestAnimationFrame(tick);
     };
+    document.addEventListener("visibilitychange", onVisibility);
 
-    driftRafRef.current = requestAnimationFrame(tick);
+    startLoop();
     return () => {
+      startLoopRef.current = null;
       if (io) io.disconnect();
+      document.removeEventListener("visibilitychange", onVisibility);
       if (driftRafRef.current !== null) {
         cancelAnimationFrame(driftRafRef.current);
         driftRafRef.current = null;
@@ -178,6 +258,10 @@ export function CoverflowCarousel({
     if (rafRef.current !== null) {
       cancelAnimationFrame(rafRef.current);
       rafRef.current = null;
+    }
+    if (driftRafRef.current !== null) {
+      cancelAnimationFrame(driftRafRef.current);
+      driftRafRef.current = null;
     }
     event.currentTarget.setPointerCapture(event.pointerId);
     targetRef.current = posRef.current;
@@ -216,7 +300,10 @@ export function CoverflowCarousel({
     if (!drag || drag.id !== event.pointerId) return;
     const wasMoved = drag.moved;
     dragRef.current = null;
-    if (!wasMoved) return;
+    if (!wasMoved) {
+      startLoopRef.current?.();
+      return;
+    }
     const carried = Math.max(-2, Math.min(2, drag.v * 0.18));
     settle(clamp(Math.round(posRef.current + carried)));
   };
@@ -259,6 +346,7 @@ export function CoverflowCarousel({
         <div
           ref={frameRef}
           tabIndex={0}
+          data-cursor="Drag"
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={endDrag}
@@ -325,7 +413,7 @@ export function CoverflowCarousel({
               type="button"
               aria-label="Previous technology"
               onClick={() => nudge(-1)}
-              className="absolute left-2 sm:left-4 top-1/2 z-[150] -translate-y-1/2 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-[var(--color-border)] bg-[var(--color-background)]/90 text-[var(--color-foreground)] backdrop-blur transition-colors hover:border-[var(--color-accent)]"
+              className="absolute left-2 sm:left-4 top-1/2 z-[150] -translate-y-1/2 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-[var(--color-border)] bg-[var(--color-background)]/95 text-[var(--color-foreground)] transition-colors hover:border-[var(--color-accent)]"
             >
               <ChevronLeft className="size-5" aria-hidden="true" />
             </button>
@@ -333,7 +421,7 @@ export function CoverflowCarousel({
               type="button"
               aria-label="Next technology"
               onClick={() => nudge(1)}
-              className="absolute right-2 sm:right-4 top-1/2 z-[150] -translate-y-1/2 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-[var(--color-border)] bg-[var(--color-background)]/90 text-[var(--color-foreground)] backdrop-blur transition-colors hover:border-[var(--color-accent)]"
+              className="absolute right-2 sm:right-4 top-1/2 z-[150] -translate-y-1/2 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-[var(--color-border)] bg-[var(--color-background)]/95 text-[var(--color-foreground)] transition-colors hover:border-[var(--color-accent)]"
             >
               <ChevronRight className="size-5" aria-hidden="true" />
             </button>
@@ -343,7 +431,7 @@ export function CoverflowCarousel({
 
       {showCaption && active?.title && (
         <div className="mt-4 flex flex-col items-center px-4 text-center">
-          <div className="w-full max-w-[340px] rounded-2xl border border-[var(--color-border)] bg-[var(--color-background)]/95 px-5 py-4 shadow-sm backdrop-blur-xs">
+          <div className="w-full max-w-[340px] rounded-2xl border border-[var(--color-border)] bg-[var(--color-background)]/95 px-5 py-4 shadow-sm">
             <p className="text-base font-semibold tracking-tight text-[var(--color-foreground)]">
               {active.title}
             </p>
@@ -381,7 +469,7 @@ export function CoverflowCarousel({
             >
               <span
                 className={cn(
-                  "block h-2 w-2 rounded-full transition-all",
+                  "block h-2 w-2 rounded-full transition-[width,opacity,background-color]",
                   index === selected
                     ? "w-4 bg-[var(--color-accent)]"
                     : "bg-[var(--color-foreground)] opacity-25 hover:opacity-60"

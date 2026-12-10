@@ -87,6 +87,10 @@ function FallbackMoonMesh({ onClick, reducedMotion }) {
   const meshRef = useRef(null);
   const proceduralMap = useMemo(() => createProceduralMoonTexture(), []);
 
+  useEffect(() => {
+    return () => proceduralMap.dispose();
+  }, [proceduralMap]);
+
   useFrame((_, delta) => {
     if (meshRef.current && !reducedMotion) {
       meshRef.current.rotation.y += delta * 0.06;
@@ -368,7 +372,6 @@ function AsteroidBeltMesh({ ringState, massiveAsteroidsRef, reducedMotion, useFa
   const dummy = useMemo(() => new THREE.Object3D(), []);
   const [asteroids] = useState(() => generateAsteroids(count));
   const scaleRef = useRef(0);
-  const fallbackMap = useMemo(() => createProceduralMoonTexture(), []);
 
   return (
     <AsteroidBeltInner
@@ -380,7 +383,6 @@ function AsteroidBeltMesh({ ringState, massiveAsteroidsRef, reducedMotion, useFa
       ringState={ringState}
       massiveAsteroidsRef={massiveAsteroidsRef}
       reducedMotion={reducedMotion}
-      fallbackMap={fallbackMap}
       useFallback={useFallback}
     />
   );
@@ -467,8 +469,13 @@ function AsteroidBeltFallback({
   ringState,
   massiveAsteroidsRef,
   reducedMotion,
-  fallbackMap,
 }) {
+  const fallbackMap = useMemo(() => createProceduralMoonTexture(), []);
+
+  useEffect(() => {
+    return () => fallbackMap.dispose();
+  }, [fallbackMap]);
+
   useFrame((_, delta) => {
     if (!meshRef.current) return;
     const targetScale = ringState === "hidden" ? 0 : 1;
@@ -536,9 +543,14 @@ function ResponsiveLunarCamera({ portraitScale = false }) {
   return null;
 }
 
-export function LunarGravityScene({ autoStartRing = false, portraitScale = true }) {
+export function LunarGravityScene({ autoStartRing = false, portraitScale = true, active = true }) {
+  const wrapperRef = useRef(null);
   const [ringState, setRingState] = useState(() => (autoStartRing ? "animating" : "hidden"));
   const massiveAsteroidsRef = useRef(new Float32Array(75 * 4));
+  const [isInView, setIsInView] = useState(true);
+  const [isTabVisible, setIsTabVisible] = useState(
+    () => (typeof document !== "undefined" ? !document.hidden : true)
+  );
   const [reducedMotion] = useState(
     () =>
       typeof window !== "undefined" &&
@@ -549,6 +561,24 @@ export function LunarGravityScene({ autoStartRing = false, portraitScale = true 
       typeof window !== "undefined" &&
       window.matchMedia("(pointer: fine)").matches
   );
+
+  useEffect(() => {
+    const node = wrapperRef.current;
+    if (!node || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(
+      ([entry]) => setIsInView(entry.isIntersecting),
+      { rootMargin: "120px" }
+    );
+    io.observe(node);
+    return () => io.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    const onVisibility = () => setIsTabVisible(!document.hidden);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => document.removeEventListener("visibilitychange", onVisibility);
+  }, []);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -571,13 +601,17 @@ export function LunarGravityScene({ autoStartRing = false, portraitScale = true 
     setRingState((prev) => (prev === "hidden" ? "animating" : "visible"));
   };
 
+  const shouldAnimate = active && isInView && isTabVisible;
+
   return (
-    <Canvas
-      shadows
-      camera={{ position: [0, 4.6, 12.2], fov: 46 }}
-      dpr={[1, 1.5]}
-      style={{ touchAction: "pan-y" }}
-    >
+    <div ref={wrapperRef} className="h-full w-full">
+      <Canvas
+        shadows
+        frameloop={shouldAnimate ? "always" : "never"}
+        camera={{ position: [0, 4.6, 12.2], fov: 46 }}
+        dpr={[1, 1.5]}
+        style={{ touchAction: "pan-y" }}
+      >
       <ResponsiveLunarCamera portraitScale={portraitScale} />
 
       {/* Self-contained studio Lightformer environment (zero external HDR CDN dependency) */}
@@ -632,7 +666,8 @@ export function LunarGravityScene({ autoStartRing = false, portraitScale = true 
           />
         </Suspense>
       </group>
-    </Canvas>
+      </Canvas>
+    </div>
   );
 }
 

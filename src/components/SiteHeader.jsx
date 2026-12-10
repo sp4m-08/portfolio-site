@@ -1,11 +1,24 @@
-import { useEffect, useState } from "react";
-import { Menu, Moon, Sun, Terminal, X, ArrowRight } from "lucide-react";
-import { useTheme } from "../context/useTheme";
+import { useEffect, useRef, useState } from "react";
+import { Menu, Terminal, X, ArrowRight, FileDown } from "lucide-react";
 import { navLinks, profile } from "../data/content";
+import { LampToggle } from "./ui/lamp-toggle";
+import { SplitButton } from "./ui/split-button";
+
+function triggerDownload(href, filename) {
+  const link = document.createElement("a");
+  link.href = href;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+}
 
 export default function SiteHeader({ onOpenCli, playIntro = true }) {
-  const { theme, toggleTheme } = useTheme();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [activeHref, setActiveHref] = useState("#gf-top");
+  const progressRef = useRef(null);
+  const sectionOffsetsRef = useRef([]);
+  const docMetricsRef = useRef({ scrollHeight: 1, innerHeight: 1 });
   const [revealed, setRevealed] = useState(
     () =>
       !playIntro ||
@@ -28,14 +41,98 @@ export default function SiteHeader({ onOpenCli, playIntro = true }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [menuOpen]);
 
+  // Update reading progress bar directly via transform and sync active nav link cleanly using cached doc offsets
+  useEffect(() => {
+    let rafId = 0;
+
+    const measureOffsets = () => {
+      const scrollY = window.scrollY;
+      const offsets = [];
+      for (const item of navLinks) {
+        const el = document.querySelector(item.href);
+        if (el) {
+          offsets.push({
+            href: item.href,
+            top: el.getBoundingClientRect().top + scrollY,
+          });
+        }
+      }
+      sectionOffsetsRef.current = offsets;
+      docMetricsRef.current = {
+        scrollHeight: document.documentElement.scrollHeight,
+        innerHeight: window.innerHeight,
+      };
+    };
+
+    const sync = () => {
+      rafId = 0;
+      const scrollY = window.scrollY;
+      const { scrollHeight, innerHeight } = docMetricsRef.current;
+      const maxScroll = Math.max(1, scrollHeight - innerHeight);
+      const ratio = Math.min(1, Math.max(0, scrollY / maxScroll));
+      if (progressRef.current) {
+        progressRef.current.style.transform = `scaleX(${ratio.toFixed(4)})`;
+      }
+
+      if (scrollY + innerHeight >= scrollHeight - 40) {
+        setActiveHref((prev) => (prev === "#contact" ? prev : "#contact"));
+        return;
+      }
+
+      const threshold = scrollY + 140;
+      const offsets = sectionOffsetsRef.current;
+      let current = navLinks[0]?.href ?? "#gf-top";
+      for (let i = 0; i < offsets.length; i++) {
+        if (offsets[i].top <= threshold) {
+          current = offsets[i].href;
+        }
+      }
+      setActiveHref((prev) => (prev === current ? prev : current));
+    };
+
+    const onScroll = () => {
+      if (!rafId) rafId = requestAnimationFrame(sync);
+    };
+
+    const onLayoutChange = () => {
+      measureOffsets();
+      onScroll();
+    };
+
+    measureOffsets();
+    sync();
+
+    const mainEl = document.querySelector("main") ?? document.body;
+    const ro =
+      typeof ResizeObserver !== "undefined" && mainEl
+        ? new ResizeObserver(onLayoutChange)
+        : null;
+    if (ro && mainEl) ro.observe(mainEl);
+
+    let active = true;
+    document.fonts?.ready?.then(() => {
+      if (active) onLayoutChange();
+    });
+
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onLayoutChange, { passive: true });
+    return () => {
+      active = false;
+      ro?.disconnect();
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onLayoutChange);
+      if (rafId) cancelAnimationFrame(rafId);
+    };
+  }, []);
+
   return (
-    <header className="fixed top-0 left-0 right-0 z-50 border-b border-[var(--color-border)] bg-[color-mix(in_srgb,var(--color-background)_96%,transparent)]">
+    <header className="fixed top-0 left-0 right-0 z-50 border-b border-[var(--color-border)] bg-[color-mix(in_srgb,var(--color-background)_84%,transparent)] backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-8">
         {/* Brand monogram */}
         <a
           href="#gf-top"
           aria-label={`${profile.name}, home`}
-          className={`inline-flex min-h-[44px] items-center gap-1.5 px-1 text-[20px] font-extrabold tracking-[-0.04em] text-[var(--color-foreground)] transition-all duration-500 ${
+          className={`inline-flex min-h-[44px] items-center gap-1.5 px-1 text-[20px] font-extrabold tracking-[-0.04em] text-[var(--color-foreground)] transition-[opacity,transform,color] duration-500 ${
             revealed ? "opacity-100 translate-y-0" : "opacity-0 -translate-y-1.5"
           }`}
         >
@@ -47,41 +144,40 @@ export default function SiteHeader({ onOpenCli, playIntro = true }) {
         </a>
 
         {/* Desktop navigation */}
-        <nav aria-label="Main navigation" className="hidden md:flex items-center gap-6">
-          {navLinks.map((item, idx) => (
-            <a
-              key={item.href}
-              href={item.href}
-              style={{ transitionDelay: revealed ? `${idx * 45}ms` : "0ms" }}
-              className={`py-2 text-[13.5px] font-medium text-[var(--color-muted)] transition-all duration-300 hover:text-[var(--color-foreground)] ${
-                revealed ? "opacity-100 translate-y-0" : "opacity-0 -translate-y-1.5"
-              }`}
-            >
-              {item.label}
-            </a>
-          ))}
+        <nav aria-label="Main navigation" className="hidden md:flex items-center gap-4 lg:gap-6">
+          {navLinks.map((item, idx) => {
+            const isActive = activeHref === item.href;
+            return (
+              <a
+                key={item.href}
+                href={item.href}
+                aria-current={isActive ? "location" : undefined}
+                style={{ transitionDelay: revealed ? `${idx * 45}ms` : "0ms" }}
+                className={`relative py-2 text-[13.5px] transition-[opacity,transform,color] duration-300 ${
+                  isActive
+                    ? "font-semibold text-[var(--color-foreground)]"
+                    : "font-medium text-[var(--color-muted)] hover:text-[var(--color-foreground)]"
+                } ${revealed ? "opacity-100 translate-y-0" : "opacity-0 -translate-y-1.5"}`}
+              >
+                {item.label}
+                <span
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute inset-x-0 -bottom-0.5 h-[2px] rounded-full bg-[var(--color-accent)] transition-[opacity,transform,color] duration-300 ${
+                    isActive ? "opacity-100 scale-x-100" : "opacity-0 scale-x-0"
+                  }`}
+                />
+              </a>
+            );
+          })}
         </nav>
 
-        {/* Actions: Theme toggle, CLI trigger, Primary CTA, Mobile menu */}
+        {/* Actions: Theme toggle, CLI trigger, Resume split action, Primary CTA, Mobile menu */}
         <div
-          className={`flex items-center gap-2 transition-all duration-500 ${
+          className={`flex items-center gap-2 transition-[opacity,transform,color] duration-500 ${
             revealed ? "opacity-100 translate-y-0" : "opacity-0 -translate-y-1.5"
           }`}
         >
-          <button
-            type="button"
-            onClick={toggleTheme}
-            aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
-            aria-pressed={theme === "dark"}
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-[13px] font-medium text-[var(--color-foreground)] transition-colors hover:border-[var(--color-accent)]"
-          >
-            {theme === "dark" ? (
-              <Sun size={15} strokeWidth={1.75} aria-hidden="true" />
-            ) : (
-              <Moon size={15} strokeWidth={1.75} aria-hidden="true" />
-            )}
-            <span className="hidden sm:inline">{theme === "dark" ? "Light" : "Dark"}</span>
-          </button>
+          <LampToggle labelClassName="hidden xl:inline" />
 
           <button
             type="button"
@@ -91,8 +187,35 @@ export default function SiteHeader({ onOpenCli, playIntro = true }) {
           >
             <Terminal size={14} strokeWidth={1.75} aria-hidden="true" />
             <span className="hidden sm:inline">CLI</span>
-            <span className="hidden lg:inline text-[11px] text-[var(--color-muted)]">Ctrl+K</span>
+            <span className="hidden xl:inline text-[11px] text-[var(--color-muted)]">Ctrl+K</span>
           </button>
+
+          <SplitButton
+            label="Resumes"
+            icon={<FileDown size={14} strokeWidth={1.75} />}
+            onClick={() => triggerDownload(profile.resume, "Saunok_Roy_Core_Resume.pdf")}
+            menuLabel="Choose resume PDF to download"
+            panelWidth={220}
+            className="hidden lg:inline-flex"
+            menuItems={[
+              {
+                id: "core-resume",
+                label: "Core Resume",
+                hint: "ECE",
+                icon: <FileDown size={14} />,
+                onSelect: () =>
+                  triggerDownload(profile.resume, "Saunok_Roy_Core_Resume.pdf"),
+              },
+              {
+                id: "cs-resume",
+                label: "CS Resume",
+                hint: "SWE",
+                icon: <FileDown size={14} />,
+                onSelect: () =>
+                  triggerDownload(profile.resumeCs, "Saunok_Roy_CS_Resume.pdf"),
+              },
+            ]}
+          />
 
           <a
             href="#contact"
@@ -116,6 +239,15 @@ export default function SiteHeader({ onOpenCli, playIntro = true }) {
         </div>
       </div>
 
+      {/* Scroll progress hairline */}
+      <div aria-hidden="true" className="h-[2px] w-full overflow-hidden bg-transparent">
+        <div
+          ref={progressRef}
+          className="h-full w-full origin-left bg-[var(--color-accent)] will-change-transform"
+          style={{ transform: "scaleX(0)" }}
+        />
+      </div>
+
       {/* Mobile navigation drawer */}
       {menuOpen && (
         <div
@@ -123,17 +255,29 @@ export default function SiteHeader({ onOpenCli, playIntro = true }) {
           className="md:hidden border-t border-[var(--color-border)] bg-[var(--color-background)] px-4 py-4"
         >
           <nav aria-label="Mobile navigation" className="flex flex-col gap-1">
-            {navLinks.map((item) => (
-              <a
-                key={item.href}
-                href={item.href}
-                onClick={() => setMenuOpen(false)}
-                className="flex min-h-[44px] items-center justify-between rounded-lg px-3 text-[15px] font-medium text-[var(--color-foreground)] hover:bg-[var(--color-surface)]"
-              >
-                <span>{item.label}</span>
-                <ArrowRight size={14} className="text-[var(--color-muted)]" aria-hidden="true" />
-              </a>
-            ))}
+            {navLinks.map((item) => {
+              const isActive = activeHref === item.href;
+              return (
+                <a
+                  key={item.href}
+                  href={item.href}
+                  onClick={() => setMenuOpen(false)}
+                  aria-current={isActive ? "location" : undefined}
+                  className={`flex min-h-[44px] items-center justify-between rounded-lg px-3 text-[15px] hover:bg-[var(--color-surface)] ${
+                    isActive
+                      ? "bg-[var(--color-surface)] font-semibold text-[var(--color-foreground)]"
+                      : "font-medium text-[var(--color-foreground)]"
+                  }`}
+                >
+                  <span>{item.label}</span>
+                  <ArrowRight
+                    size={14}
+                    className={isActive ? "text-[var(--color-accent)]" : "text-[var(--color-muted)]"}
+                    aria-hidden="true"
+                  />
+                </a>
+              );
+            })}
             <div className="mt-2 grid grid-cols-2 gap-2">
               <a
                 href={profile.resume}

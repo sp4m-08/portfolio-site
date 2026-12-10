@@ -1,10 +1,11 @@
-import { Moon, Sun, Terminal } from "lucide-react";
+import { Terminal } from "lucide-react";
 import { useTheme } from "../context/useTheme";
 import { profile } from "../data/content";
 import FruitStickerFooter from "./ui/fruit-sticker-footer";
+import { LampToggle } from "./ui/lamp-toggle";
 
 export default function Footer({ onOpenCli }) {
-  const { theme, toggleTheme } = useTheme();
+  const { theme } = useTheme();
 
   const stickers =
     theme === "dark"
@@ -56,15 +57,7 @@ export default function Footer({ onOpenCli }) {
       fontSans="var(--font-sans)"
       barActions={
         <>
-          <button
-            type="button"
-            onClick={toggleTheme}
-            aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
-            className="fsf-bar-btn"
-          >
-            {theme === "dark" ? <Sun size={13} aria-hidden="true" /> : <Moon size={13} aria-hidden="true" />}
-            <span>{theme === "dark" ? "Light mode" : "Dark mode"}</span>
-          </button>
+          <LampToggle surface="background" />
           <button type="button" onClick={onOpenCli} className="fsf-bar-btn">
             <Terminal size={13} aria-hidden="true" />
             <span>CLI (Ctrl+K)</span>

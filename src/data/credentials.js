@@ -1,4 +1,4 @@
-import { awards, leadership, patents } from "./content";
+import { awards, leadership, patents } from "./content.js";
 
 const CERT_META = [
   {

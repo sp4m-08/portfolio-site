@@ -1,12 +1,9 @@
 import { Suspense, lazy, useEffect, useRef, useState } from "react";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ThemeProvider } from "./context/ThemeContext";
 import SiteHeader from "./components/SiteHeader";
 import GlyphFanMotionStory from "./components/GlyphFanMotionStory";
 
-gsap.registerPlugin(ScrollTrigger);
-
+const CustomCursor = lazy(() => import("./components/ui/custom-cursor"));
 const Projects = lazy(() => import("./sections/Projects"));
 const Experience = lazy(() => import("./sections/Experience"));
 const Patents = lazy(() => import("./sections/Patents"));
@@ -15,11 +12,71 @@ const Footer = lazy(() => import("./components/Footer"));
 const CliTerminal = lazy(() => import("./components/CliTerminal"));
 const ProjectModal = lazy(() => import("./components/ProjectModal"));
 
-function SectionPlaceholder({ tall = false }) {
+function SectionPlaceholder({ className = "min-h-[100svh]" }) {
   return (
     <div
-      className={`w-full bg-[var(--color-background)] ${tall ? "min-h-[100svh]" : "min-h-[65svh]"
-        }`}
+      className={`w-full bg-[var(--color-background)] ${className}`}
+      aria-hidden="true"
+    />
+  );
+}
+
+function DeferredSection({ id, placeholderClass, children }) {
+  const hostRef = useRef(null);
+  const [mounted, setMounted] = useState(() => {
+    if (typeof window === "undefined") return false;
+    return window.location.hash === `#${id}`;
+  });
+
+  useEffect(() => {
+    if (mounted) return;
+    const node = hostRef.current;
+
+    const mount = () => setMounted(true);
+
+    const onHashChange = () => {
+      if (window.location.hash === `#${id}`) mount();
+    };
+    window.addEventListener("hashchange", onHashChange);
+
+    if (!node || typeof IntersectionObserver === "undefined") {
+      const timer = setTimeout(mount, 250);
+      return () => {
+        window.removeEventListener("hashchange", onHashChange);
+        clearTimeout(timer);
+      };
+    }
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          mount();
+          io.disconnect();
+        }
+      },
+      { rootMargin: "900px 0px" }
+    );
+    io.observe(node);
+
+    return () => {
+      window.removeEventListener("hashchange", onHashChange);
+      io.disconnect();
+    };
+  }, [id, mounted]);
+
+  if (mounted) {
+    return (
+      <Suspense fallback={<SectionPlaceholder className={placeholderClass} />}>
+        {children}
+      </Suspense>
+    );
+  }
+
+  return (
+    <div
+      ref={hostRef}
+      id={id}
+      className={`w-full bg-[var(--color-background)] ${placeholderClass}`}
       aria-hidden="true"
     />
   );
@@ -28,7 +85,30 @@ function SectionPlaceholder({ tall = false }) {
 function PortfolioShell() {
   const [isCliOpen, setIsCliOpen] = useState(false);
   const [selectedProject, setSelectedProject] = useState(null);
+  const [cursorReady, setCursorReady] = useState(false);
   const mainRef = useRef(null);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || !window.matchMedia) return;
+    const mq = window.matchMedia("(hover: hover) and (pointer: fine)");
+    if (!mq.matches) return;
+
+    const onFirstPointer = (e) => {
+      if (!e.pointerType || e.pointerType === "mouse") {
+        setCursorReady(true);
+      }
+    };
+    const onMqChange = () => {
+      if (!mq.matches) setCursorReady(false);
+    };
+
+    window.addEventListener("pointermove", onFirstPointer, { once: true, passive: true });
+    mq.addEventListener("change", onMqChange);
+    return () => {
+      window.removeEventListener("pointermove", onFirstPointer);
+      mq.removeEventListener("change", onMqChange);
+    };
+  }, []);
 
   useEffect(() => {
     const handleKeyDown = (e) => {
@@ -47,37 +127,44 @@ function PortfolioShell() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, []);
 
-  // Warm-prefetch lazy sections and 3D assets once initial hero paint settles
-  useEffect(() => {
-    const prefetch = () => {
-      void import("./sections/Projects");
-      void import("./sections/Experience");
-      void import("./sections/Patents");
-      void import("./sections/TechStack");
-      void import("./components/Footer");
-    };
-    if (typeof window.requestIdleCallback === "function") {
-      const id = window.requestIdleCallback(prefetch, { timeout: 1400 });
-      return () => window.cancelIdleCallback(id);
-    }
-    const timer = setTimeout(prefetch, 600);
-    return () => clearTimeout(timer);
-  }, []);
-
-  // Keep nested ScrollTrigger runways synced as lazy sections resolve or resize
+  // Keep nested ScrollTrigger runways synced on post-mount size changes without pulling GSAP into entry
   useEffect(() => {
     const el = mainRef.current;
     if (!el || typeof ResizeObserver === "undefined") return;
+    let isFirst = true;
+    let lastWidth = 0;
+    let lastHeight = 0;
     let rafId = 0;
-    const ro = new ResizeObserver(() => {
+    let disposed = false;
+
+    const ro = new ResizeObserver((entries) => {
+      const entry = entries[entries.length - 1];
+      const width = Math.round(entry?.contentRect?.width ?? el.clientWidth);
+      const height = Math.round(entry?.contentRect?.height ?? el.clientHeight);
+      if (isFirst) {
+        isFirst = false;
+        lastWidth = width;
+        lastHeight = height;
+        return;
+      }
+      if (width === lastWidth && height === lastHeight) return;
+      lastWidth = width;
+      lastHeight = height;
+
       if (rafId) cancelAnimationFrame(rafId);
       rafId = requestAnimationFrame(() => {
-        ScrollTrigger.refresh();
         rafId = 0;
+        void (async () => {
+          const { ScrollTrigger } = await import("gsap/ScrollTrigger");
+          if (!disposed && ScrollTrigger.getAll().length > 0) {
+            ScrollTrigger.refresh();
+          }
+        })();
       });
     });
     ro.observe(el);
     return () => {
+      disposed = true;
       ro.disconnect();
       if (rafId) cancelAnimationFrame(rafId);
     };
@@ -92,23 +179,23 @@ function PortfolioShell() {
           onSelectProject={(proj) => setSelectedProject(proj)}
           onOpenCli={() => setIsCliOpen(true)}
         />
-        <Suspense fallback={<SectionPlaceholder tall />}>
+        <DeferredSection id="work" placeholderClass="min-h-[100svh]">
           <Projects onSelectProject={(proj) => setSelectedProject(proj)} />
-        </Suspense>
-        <Suspense fallback={<SectionPlaceholder tall />}>
+        </DeferredSection>
+        <DeferredSection id="experience" placeholderClass="min-h-[525svh]">
           <Experience />
-        </Suspense>
-        <Suspense fallback={<SectionPlaceholder tall />}>
+        </DeferredSection>
+        <DeferredSection id="patents" placeholderClass="min-h-[380svh]">
           <Patents />
-        </Suspense>
-        <Suspense fallback={<SectionPlaceholder />}>
+        </DeferredSection>
+        <DeferredSection id="stack" placeholderClass="min-h-[100svh]">
           <TechStack />
-        </Suspense>
+        </DeferredSection>
       </main>
 
-      <Suspense fallback={<SectionPlaceholder />}>
+      <DeferredSection id="contact" placeholderClass="min-h-[70svh]">
         <Footer onOpenCli={() => setIsCliOpen(true)} />
-      </Suspense>
+      </DeferredSection>
 
       {selectedProject && (
         <Suspense fallback={null}>
@@ -125,6 +212,12 @@ function PortfolioShell() {
             isOpen={isCliOpen}
             onClose={() => setIsCliOpen(false)}
           />
+        </Suspense>
+      )}
+
+      {cursorReady && (
+        <Suspense fallback={null}>
+          <CustomCursor />
         </Suspense>
       )}
     </div>

@@ -2,6 +2,7 @@ import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { ArrowUpRight, LayoutGrid, Orbit, Code2 } from "lucide-react";
 import CodeSnippetBox from "../components/CodeSnippetBox";
 import { InteractiveGrid } from "../components/ui/interactive-grid";
+import { LiquidTabs } from "../components/ui/liquid-tabs";
 import { projects } from "../data/content";
 
 const LazyProjectSolarSystem3D = lazy(
@@ -35,7 +36,7 @@ export default function Projects({ onSelectProject }) {
           io.disconnect();
         }
       },
-      { rootMargin: "650px" }
+      { rootMargin: "250px" }
     );
     io.observe(node);
     return () => io.disconnect();
@@ -49,7 +50,8 @@ export default function Projects({ onSelectProject }) {
     >
       <InteractiveGrid
         cellSize={52}
-        className="z-0 [mask-image:radial-gradient(760px_circle_at_50%_22%,white_20%,transparent_86%)]"
+        strokeOpacity={0.04}
+        className="z-0 [mask-image:radial-gradient(760px_circle_at_50%_18%,white_18%,transparent_82%)]"
       />
       <div className="relative z-10 mx-auto max-w-7xl">
         <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
@@ -63,38 +65,24 @@ export default function Projects({ onSelectProject }) {
           </div>
 
           {/* View Mode Switcher */}
-          <div
-            role="group"
-            aria-label="Project display mode"
-            className="inline-flex w-fit rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-1"
-          >
-            <button
-              type="button"
-              onClick={() => setViewMode("solar")}
-              aria-pressed={viewMode === "solar"}
-              className={`inline-flex min-h-[44px] items-center gap-2 rounded-lg px-3.5 font-mono text-xs font-medium transition-colors ${
-                viewMode === "solar"
-                  ? "bg-[var(--color-foreground)] text-[var(--color-background)]"
-                  : "text-[var(--color-muted)] hover:text-[var(--color-foreground)]"
-              }`}
-            >
-              <Orbit size={14} aria-hidden="true" />
-              <span>3D Orbit</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode("index")}
-              aria-pressed={viewMode === "index"}
-              className={`inline-flex min-h-[44px] items-center gap-2 rounded-lg px-3.5 font-mono text-xs font-medium transition-colors ${
-                viewMode === "index"
-                  ? "bg-[var(--color-foreground)] text-[var(--color-background)]"
-                  : "text-[var(--color-muted)] hover:text-[var(--color-foreground)]"
-              }`}
-            >
-              <LayoutGrid size={14} aria-hidden="true" />
-              <span>Index</span>
-            </button>
-          </div>
+          <LiquidTabs
+            label="Project display mode"
+            value={viewMode}
+            onValueChange={setViewMode}
+            size="md"
+            tabs={[
+              {
+                value: "solar",
+                label: "3D Orbit",
+                icon: <Orbit aria-hidden="true" />,
+              },
+              {
+                value: "index",
+                label: "Index",
+                icon: <LayoutGrid aria-hidden="true" />,
+              },
+            ]}
+          />
         </div>
 
         <div className="mt-10">
@@ -146,6 +134,7 @@ export default function Projects({ onSelectProject }) {
                     <div className="mt-7 flex flex-wrap items-center gap-3">
                       <button
                         type="button"
+                        data-cursor="Inspect"
                         onClick={() => onSelectProject?.(p)}
                         className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-[var(--color-foreground)] px-4 text-sm font-semibold text-[var(--color-background)] transition-transform hover:-translate-y-0.5"
                       >

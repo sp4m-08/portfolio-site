@@ -379,6 +379,8 @@ export default function GlyphFanMotionStory({
     let distB = 1;
     let dwBase = 320;
     let dhBase = 360;
+    let h1FontSize = 48;
+    let lastPanelRadius = "";
     let chipBox = { left: 0, top: 0, width: 48, height: 36 };
     const cx = [];
     const pw = [];
@@ -387,15 +389,17 @@ export default function GlyphFanMotionStory({
       const prev = line.style.transform;
       line.style.transform = "none";
       const lr = line.getBoundingClientRect();
+      let maxRight = lr.right;
       lchars.forEach((c, i) => {
         const r = c.getBoundingClientRect();
         cx[i] = r.left - lr.left + r.width / 2;
+        if (r.right > maxRight) maxRight = r.right;
       });
       pops.forEach((p, i) => {
         const r = p.getBoundingClientRect();
         pw[i] = r.left - lr.left + r.width * 0.3;
       });
-      const lineW = Math.max(lr.width, ...lchars.map((c) => c.getBoundingClientRect().right - lr.left));
+      const lineW = maxRight - lr.left;
       line.style.transform = prev;
       startX = W * 0.06;
       distB = Math.max(1, lineW + startX - W * 0.94);
@@ -471,6 +475,7 @@ export default function GlyphFanMotionStory({
 
       W = stageA.clientWidth;
       H = stageA.clientHeight;
+      if (h1) h1FontSize = parseFloat(getComputedStyle(h1).fontSize) || 48;
       narrow = W < 700;
       cw = narrow ? Math.min(W * 0.3, H * 0.2) : Math.min(W * 0.17, H * 0.3, 290);
       ch = cw * (4 / 3);
@@ -540,8 +545,8 @@ export default function GlyphFanMotionStory({
     let last = t0;
 
     const frame = (now) => {
-      raf = requestAnimationFrame(frame);
-      if (!running) return;
+      raf = 0;
+      if (!running || document.hidden) return;
       const dt = Math.min(64, now - last);
       last = now;
       const t = intro ? now - t0 : 1e9;
@@ -552,6 +557,11 @@ export default function GlyphFanMotionStory({
       const rA = trackA.getBoundingClientRect();
       const rB = trackB.getBoundingClientRect();
       const rC = trackC.getBoundingClientRect();
+      const pt = (t - 180) / 520;
+      const planeActive = intro && pt > 0 && pt < 1 && Boolean(slots[0]);
+      const sr0 = planeActive ? stageA.getBoundingClientRect() : null;
+      const s0 = planeActive ? slots[0].getBoundingClientRect() : null;
+
       const spanA = Math.max(1, rA.height - H);
       const spanB = Math.max(1, rB.height - H);
       const spanC = Math.max(1, rC.height - H);
@@ -570,6 +580,7 @@ export default function GlyphFanMotionStory({
       const stageBVisible = rB.bottom > -120 && rB.top < H + 120;
       const stageCVisible = rC.bottom > -120 && rC.top < H + 120;
 
+      const introPending = intro && (t < introEnd + 100 || slotState.some((s) => s < 2) || planeActive);
       if (t < introEnd + 100 || slotState.some((s) => s < 2)) {
         chars.forEach((c, i) => {
           const s = t >= morphAt[i] ? 2 : t >= popAt[i] ? 1 : 0;
@@ -583,11 +594,8 @@ export default function GlyphFanMotionStory({
       }
 
       // Paper plane flies in from left and lands on slot 0
-      const pt = (t - 180) / 520;
-      if (intro && pt > 0 && pt < 1 && slots[0]) {
-        const fs = parseFloat(getComputedStyle(h1).fontSize);
-        const sr0 = stageA.getBoundingClientRect();
-        const s0 = slots[0].getBoundingClientRect();
+      if (planeActive && sr0 && s0) {
+        const fs = h1FontSize;
         const ex = s0.left - sr0.left + (ICON_EM * fs) / 2;
         const ey = s0.top - sr0.top + s0.height / 2;
         const e = ease(pt);
@@ -615,6 +623,8 @@ export default function GlyphFanMotionStory({
       } else {
         put(plane, "opacity", "0");
       }
+
+      let skySwayActive = false;
 
       if (stageAVisible) {
         /* hero headline lifts away */
@@ -702,7 +712,14 @@ export default function GlyphFanMotionStory({
             "transform",
             `translate3d(${L.toFixed(1)}px,${T.toFixed(1)}px,0) scale(${sx.toFixed(4)},${sy.toFixed(4)})`
           );
-          put(panel, "border-radius", mix(chipBox.height * 0.25, 0, smooth(0.6, 1, e3)).toFixed(1) + "px");
+          const nextRadius =
+            e3 >= 1
+              ? "0px"
+              : mix(chipBox.height * 0.25, 0, smooth(0.6, 1, e3)).toFixed(1) + "px";
+          if (nextRadius !== lastPanelRadius) {
+            lastPanelRadius = nextRadius;
+            put(panel, "border-radius", nextRadius);
+          }
           put(panel, "opacity", "1");
           chip.classList.add("gf-gone");
 
@@ -712,6 +729,7 @@ export default function GlyphFanMotionStory({
           const SW = 0.84;
           const SH = 0.72;
           const e4 = smooth(5.1, 5.88, u);
+          skySwayActive = !reduce && e4 < 0.999;
           const dw1 = Math.max((W * 1.15) / SW, ((H * 1.15) / SH) * A);
           const scaleDev = mix(1.05, 1, e3) * Math.pow(dw1 / Math.max(1, dwBase), e4);
           const ax = mix(0.5, SX + SW / 2, e4);
@@ -794,6 +812,20 @@ export default function GlyphFanMotionStory({
           put(n, "opacity", clamp(qq * 4).toFixed(3));
         });
       }
+
+      const scrollSettling =
+        Math.abs(ta - sA) >= 1e-4 ||
+        Math.abs(tb - sB) >= 1e-5 ||
+        Math.abs(tc - sC) >= 1e-4;
+      if (running && !document.hidden && (introPending || scrollSettling || skySwayActive)) {
+        raf = requestAnimationFrame(frame);
+      }
+    };
+
+    const kick = () => {
+      if (!running || document.hidden || raf) return;
+      last = performance.now();
+      raf = requestAnimationFrame(frame);
     };
 
     const onResize = () => {
@@ -804,6 +836,8 @@ export default function GlyphFanMotionStory({
         slotState[i] = -1;
         setSlot(i, s < 0 ? 0 : s, true);
       });
+      first = true;
+      kick();
     };
 
     measure();
@@ -819,18 +853,47 @@ export default function GlyphFanMotionStory({
     const ro = new ResizeObserver(onResize);
     ro.observe(stageA);
     const io = new IntersectionObserver((es) => {
-      running = es.some((e) => e.isIntersecting);
-      last = performance.now();
+      const nextRunning = es.some((e) => e.isIntersecting);
+      if (nextRunning !== running) {
+        running = nextRunning;
+        if (running && !document.hidden) {
+          kick();
+        } else if (raf) {
+          cancelAnimationFrame(raf);
+          raf = 0;
+        }
+      }
     });
     io.observe(root);
+
+    const onVisibility = () => {
+      if (document.hidden) {
+        if (raf) {
+          cancelAnimationFrame(raf);
+          raf = 0;
+        }
+      } else {
+        kick();
+      }
+    };
+
+    window.addEventListener("scroll", kick, { passive: true });
+    document.addEventListener("visibilitychange", onVisibility);
+
+    let disposed = false;
     if (document.fonts && document.fonts.ready) {
-      document.fonts.ready.then(onResize);
+      document.fonts.ready.then(() => {
+        if (!disposed) onResize();
+      });
     }
 
     return () => {
+      disposed = true;
       cancelAnimationFrame(raf);
       ro.disconnect();
       io.disconnect();
+      window.removeEventListener("scroll", kick);
+      document.removeEventListener("visibilitychange", onVisibility);
     };
   }, [chars, playIntro, SENTENCE]);
 
@@ -911,6 +974,7 @@ export default function GlyphFanMotionStory({
                 type="button"
                 onClick={() => handleCardAction(c)}
                 className="gf-card-btn"
+                data-cursor="Inspect"
                 aria-label={`Inspect ${c.title}: ${c.subtitle}`}
               >
                 <div className="gf-card-top">
@@ -978,7 +1042,7 @@ export default function GlyphFanMotionStory({
                     <span className="gf-dev-label">LUNAR GRAVITY // SR-CORE</span>
                     <span className="gf-dev-led" />
                   </div>
-                  <div className="gf-dev-viewport">
+                  <div className="gf-dev-viewport" data-cursor="native">
                     {skyActive && (
                       <React.Suspense
                         fallback={
@@ -1139,7 +1203,7 @@ const CSS = `
 .gf-root :where(h1,h2,p,figure,blockquote){margin:0;padding:0}
 .gf-trackA{position:relative;height:calc(var(--gf-h) * 6.45)}
 .gf-stageA{position:sticky;top:0;height:var(--gf-h);overflow:hidden;background:var(--color-background);transition:background-color .25s ease}
-.gf-h1{position:absolute;z-index:20;left:0;right:0;top:calc(var(--gf-h) * .42);text-align:center;font-size:clamp(30px,8vw,144px);font-weight:600;letter-spacing:-.035em;line-height:1.05;white-space:nowrap;will-change:transform;padding:0 12px}
+.gf-h1{position:absolute;z-index:20;left:0;right:0;top:calc(var(--gf-h) * .42);text-align:center;font-size:clamp(30px,8vw,144px);font-weight:600;letter-spacing:-.035em;line-height:1.05;white-space:nowrap;padding:0 12px}
 .gf-h1row{display:inline-block;margin-top:-.5em}
 .gf-h1meas{position:absolute;left:0;top:0;visibility:hidden;white-space:pre}
 .gf-h1meas span{display:inline-block}
@@ -1170,8 +1234,8 @@ const CSS = `
 .gf-h2wrap a,.gf-h2wrap button{pointer-events:auto}
 .gf-h2{font-size:clamp(26px,3.8vw,64px);font-weight:600;letter-spacing:-.03em;line-height:1.08}
 .gf-l{display:block}
-.gf-h2 [style],.gf-sub,.gf-cta-row{display:inline-block;opacity:0;filter:blur(6px);transform:translateY(.25em);transition:opacity .5s ease,filter .5s ease,transform .6s cubic-bezier(.2,.8,.2,1);transition-delay:0s}
-.gf-h2wrap.gf-on [style],.gf-h2wrap.gf-on .gf-sub,.gf-h2wrap.gf-on .gf-cta-row{opacity:1;filter:blur(0);transform:translateY(0);transition-delay:calc(var(--d) * 65ms)}
+.gf-h2 [style],.gf-sub,.gf-cta-row{display:inline-block;opacity:0;transform:translate3d(0,.28em,0);transition:opacity .5s ease,transform .6s cubic-bezier(.2,.8,.2,1);transition-delay:0s}
+.gf-h2wrap.gf-on [style],.gf-h2wrap.gf-on .gf-sub,.gf-h2wrap.gf-on .gf-cta-row{opacity:1;transform:translate3d(0,0,0);transition-delay:calc(var(--d) * 65ms)}
 .gf-g{color:var(--color-muted)}
 .gf-chip{position:relative;display:inline-block !important;width:1.18em;height:.9em;vertical-align:-.12em;border-radius:.2em;overflow:hidden;border:1px solid rgba(255,255,255,.25)}
 .gf-chip.gf-gone{visibility:hidden}
@@ -1184,10 +1248,10 @@ const CSS = `
 .gf-pill{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:10px;background:var(--color-foreground);color:var(--color-background) !important;font-size:13.5px;font-weight:600;white-space:nowrap}
 .gf-pill-ghost{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--color-border);background:var(--color-surface);color:var(--color-foreground);font-family:var(--font-mono);font-size:12.5px;font-weight:500;white-space:nowrap}
 .gf-pill b{font-weight:600;transition:transform .25s}
-.gf-panel{position:absolute;z-index:50;left:0;top:0;width:100%;height:100%;opacity:0;visibility:hidden;overflow:hidden;pointer-events:none;transform-origin:0 0;will-change:transform,opacity}
+.gf-panel{position:absolute;z-index:50;left:0;top:0;width:100%;height:100%;opacity:0;visibility:hidden;overflow:hidden;pointer-events:none;transform-origin:0 0}
 .gf-panel.gf-panel-interactive .gf-dev-viewport{pointer-events:auto}
 .gf-devwrap{position:absolute;inset:0;perspective:1400px}
-.gf-dev{position:absolute;left:0;top:0;will-change:transform}
+.gf-dev{position:absolute;left:0;top:0}
 .gf-dev-chassis{position:relative;width:100%;height:100%;border-radius:22px;background:linear-gradient(165deg,#12151C,#07090D);border:1px solid rgba(255,255,255,.16);box-shadow:0 30px 50px -12px rgba(10,18,40,.52);padding:6% 6.5% 7.5%;display:flex;flex-direction:column;justify-content:space-between}
 .gf-dev-bezel{display:flex;align-items:center;justify-content:space-between;font-family:var(--font-mono);font-size:9px;letter-spacing:.12em;color:rgba(255,255,255,.65)}
 .gf-dev-led{width:7px;height:7px;border-radius:999px;background:#60A5FA}
@@ -1199,8 +1263,8 @@ const CSS = `
 .gf-skytext p{position:absolute}
 .gf-st1{left:var(--gut);top:calc(var(--gut) + 64px)}
 .gf-st2{right:var(--gut);bottom:var(--gut);text-align:right}
-.gf-skytext span{display:inline-block;opacity:0;filter:blur(8px);transform:translateY(.3em);transition:opacity .55s ease,filter .55s ease,transform .6s cubic-bezier(.2,.8,.2,1)}
-.gf-skytext.gf-on span{opacity:1;filter:blur(0);transform:translateY(0)}
+.gf-skytext span{display:inline-block;opacity:0;transform:translate3d(0,.3em,0);transition:opacity .55s ease,transform .6s cubic-bezier(.2,.8,.2,1)}
+.gf-skytext.gf-on span{opacity:1;transform:translate3d(0,0,0)}
 .gf-skytext.gf-on .gf-st2 span{transition-delay:.25s}
 .gf-skytext .gf-g2{color:rgba(255,255,255,.72)}
 .gf-blackout{position:absolute;z-index:58;inset:0;background:#090A0D;opacity:0;pointer-events:none}
@@ -1229,13 +1293,13 @@ const CSS = `
 .gf-stageC{position:sticky;top:0;height:var(--gf-h);overflow:hidden;background:#090A0D;color:#fff;perspective:1200px}
 .gf-ringC{left:8%;top:40%}
 .gf-nhead{position:absolute;z-index:30;left:0;right:0;top:calc(var(--gf-h) * .14);text-align:center;font-size:clamp(24px,3.5vw,58px);font-weight:600;letter-spacing:-.03em;line-height:1.08;padding:0 16px}
-.gf-nhead [style]{display:inline-block;opacity:0;filter:blur(6px);transform:translateY(.25em);transition:opacity .5s,filter .5s,transform .6s cubic-bezier(.2,.8,.2,1)}
-.gf-nhead.gf-on [style]{opacity:1;filter:blur(0);transform:translateY(0);transition-delay:calc(var(--d) * 75ms)}
+.gf-nhead [style]{display:inline-block;opacity:0;transform:translate3d(0,.28em,0);transition:opacity .5s ease,transform .6s cubic-bezier(.2,.8,.2,1)}
+.gf-nhead.gf-on [style]{opacity:1;transform:translate3d(0,0,0);transition-delay:calc(var(--d) * 75ms)}
 .gf-g3{color:#9CA3AF}
 .gf-badges{display:inline-flex !important;vertical-align:.04em}
 .gf-badges i{display:inline-grid;place-items:center;height:1.9em;min-width:1.9em;padding:0 .5em;border-radius:.95em;font-style:normal;font-size:.42em;font-weight:700;letter-spacing:0;border:.16em solid #090A0D;margin-left:-.35em}
 .gf-b1{background:#FF5FA8;color:#141416}.gf-b2{background:#FFFFFF;color:#1D4ED8;transform:rotate(-8deg)}.gf-b3{background:#FFFFFF;color:#141416;transform:rotate(6deg)}
-.gf-note{position:absolute;z-index:20;left:0;top:0;width:var(--gf-nw,260px);aspect-ratio:1/1.26;padding:calc(var(--gf-nw,260px) * .08);display:flex;flex-direction:column;justify-content:space-between;color:#141416;background:var(--nc);border-radius:10px;border:1px solid rgba(20,20,22,.16);box-shadow:0 30px 50px -20px rgba(0,0,0,.65);transform-origin:50% 100%;opacity:0;will-change:transform}
+.gf-note{position:absolute;z-index:20;left:0;top:0;width:var(--gf-nw,260px);aspect-ratio:1/1.26;padding:calc(var(--gf-nw,260px) * .08);display:flex;flex-direction:column;justify-content:space-between;color:#141416;background:var(--nc);border-radius:10px;border:1px solid rgba(20,20,22,.16);box-shadow:0 30px 50px -20px rgba(0,0,0,.65);transform-origin:50% 100%;opacity:0}
 .gf-note-body{display:flex;flex-direction:column;gap:8px;font-size:calc(var(--gf-nw,260px) * .058);line-height:1.32;font-weight:500}
 .gf-note-title{font-size:calc(var(--gf-nw,260px) * .072);font-weight:700;letter-spacing:-.02em;line-height:1.15}
 .gf-note figcaption{display:flex;align-items:center;gap:.65em;font-size:calc(var(--gf-nw,260px) * .045);line-height:1.25;border-top:1px solid rgba(20,20,22,.14);padding-top:10px}

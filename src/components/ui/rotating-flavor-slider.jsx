@@ -80,7 +80,7 @@ const TRACK_BAND_RADII = [88.4, 76.2, 61.5, 44.6];
 
 const CSS =
   ".rfs-track{position:relative;width:100%}" +
-  ".rfs-root{position:sticky;top:0;width:100%;overflow:hidden;container-type:size;color:#fff;outline:none;user-select:none;touch-action:pan-y;transition:background-color .08s linear}" +
+  ".rfs-root{position:sticky;top:0;width:100%;overflow:hidden;container-type:size;color:#fff;outline:none;user-select:none;touch-action:pan-y}" +
   ".rfs-root:focus-visible{box-shadow:inset 0 0 0 2px #fff}" +
   ".rfs-stage{position:absolute;inset:0;--u:min(1cqw,1.7cqh)}" +
   "@container (max-width:640px){.rfs-stage{--u:min(1.25cqw,1.2cqh)}.rfs-stage .rfs-wheel{top:79%}.rfs-stage .rfs-copy{top:max(80px,calc(var(--u) * 10));width:min(92%,440px)}}" +
@@ -354,6 +354,7 @@ export default function RotatingFlavorSlider({
   const draggingRef = React.useRef(false);
   const dragLockUntilRef = React.useRef(0);
   const dragStateRef = React.useRef(null);
+  const discWidthRef = React.useRef(0);
 
   React.useEffect(() => {
     changed.current = onChange;
@@ -368,16 +369,21 @@ export default function RotatingFlavorSlider({
     reduced.current = mq.matches;
 
     let isVisible = true;
-    const io =
-      typeof IntersectionObserver !== "undefined"
-        ? new IntersectionObserver(
-            (entries) => {
-              isVisible = entries.some((e) => e.isIntersecting);
-            },
-            { rootMargin: "160px" }
-          )
+    let tickerAttached = false;
+    let lastTime = performance.now();
+
+    const updateDiscWidth = () => {
+      if (cake.current) {
+        discWidthRef.current = cake.current.clientWidth;
+      }
+    };
+    updateDiscWidth();
+
+    const ro =
+      typeof ResizeObserver !== "undefined" && cake.current
+        ? new ResizeObserver(updateDiscWidth)
         : null;
-    if (io && track.current) io.observe(track.current);
+    if (ro && cake.current) ro.observe(cake.current);
 
     let lastRenderedPos = -999;
     let lastRenderedAngle = -999;
@@ -426,19 +432,26 @@ export default function RotatingFlavorSlider({
         const nm = names.current[i];
         if (nm) nm.style.opacity = String(0.62 + 0.38 * near);
         const [l, r] = decors.current[i] ?? [];
+        const decorVisible = Math.abs(d) < 1;
         const t = clamp(d, -1, 1);
         const a = Math.abs(t);
         if (l) {
-          l.style.opacity = String(1 - a);
-          l.style.transform = still
-            ? "none"
-            : `translate(calc(var(--u) * ${-5 * a}),calc(var(--u) * ${-5 * a})) rotate(${-28 * t}deg) scale(${1 - 0.2 * a})`;
+          l.style.visibility = decorVisible ? "visible" : "hidden";
+          if (decorVisible) {
+            l.style.opacity = String(1 - a);
+            l.style.transform = still
+              ? "none"
+              : `translate(calc(var(--u) * ${-5 * a}),calc(var(--u) * ${-5 * a})) rotate(${-28 * t}deg) scale(${1 - 0.2 * a})`;
+          }
         }
         if (r) {
-          r.style.opacity = String(1 - a);
-          r.style.transform = still
-            ? "none"
-            : `translate(calc(var(--u) * ${5 * a}),calc(var(--u) * ${-5 * a})) rotate(${28 * t}deg) scale(${1 - 0.2 * a})`;
+          r.style.visibility = decorVisible ? "visible" : "hidden";
+          if (decorVisible) {
+            r.style.opacity = String(1 - a);
+            r.style.transform = still
+              ? "none"
+              : `translate(calc(var(--u) * ${5 * a}),calc(var(--u) * ${-5 * a})) rotate(${28 * t}deg) scale(${1 - 0.2 * a})`;
+          }
         }
       }
 
@@ -478,13 +491,11 @@ export default function RotatingFlavorSlider({
     targetPosRef.current = initialP;
     posRef.current = initialP;
 
-    let lastTime = performance.now();
     const tick = () => {
+      if (!isVisible || document.hidden) return;
       const nowTime = performance.now();
       const dt = Math.min(0.05, (nowTime - lastTime) / 1000);
       lastTime = nowTime;
-
-      if (!isVisible) return;
 
       const still = reduced.current;
       const easeFactor = still || draggingRef.current ? 1 : 1 - Math.pow(1 - 0.14, dt * 60);
@@ -503,8 +514,33 @@ export default function RotatingFlavorSlider({
       applyVisuals(posRef.current, totalAngle);
     };
 
+    const syncTicker = () => {
+      const shouldRun = isVisible && !document.hidden;
+      if (shouldRun && !tickerAttached) {
+        lastTime = performance.now();
+        gsap.ticker.add(tick);
+        tickerAttached = true;
+      } else if (!shouldRun && tickerAttached) {
+        gsap.ticker.remove(tick);
+        tickerAttached = false;
+      }
+    };
+
+    const io =
+      typeof IntersectionObserver !== "undefined"
+        ? new IntersectionObserver(
+            (entries) => {
+              isVisible = entries.some((e) => e.isIntersecting);
+              syncTicker();
+            },
+            { rootMargin: "160px" }
+          )
+        : null;
+    if (io && track.current) io.observe(track.current);
+
+    document.addEventListener("visibilitychange", syncTicker);
     applyVisuals(posRef.current, posRef.current * turn);
-    gsap.ticker.add(tick);
+    syncTicker();
 
     const onMq = () => {
       reduced.current = mq.matches;
@@ -516,8 +552,10 @@ export default function RotatingFlavorSlider({
 
     return () => {
       mq.removeEventListener("change", onMq);
-      gsap.ticker.remove(tick);
+      document.removeEventListener("visibilitychange", syncTicker);
+      if (tickerAttached) gsap.ticker.remove(tick);
       io?.disconnect();
+      ro?.disconnect();
       st.kill();
       trigger.current = null;
     };
@@ -542,6 +580,7 @@ export default function RotatingFlavorSlider({
     if (!disc) return;
 
     const rect = disc.getBoundingClientRect();
+    discWidthRef.current = rect.width;
     const cx = rect.left + rect.width / 2;
     const cy = rect.top + rect.height / 2;
     const startAngle = Math.atan2(e.clientY - cy, e.clientX - cx);
@@ -593,7 +632,7 @@ export default function RotatingFlavorSlider({
 
     // Fallback linear sensitivity near dead center so dragging near spindle still turns smoothly
     const distFromCenter = Math.hypot(e.clientX - ds.cx, e.clientY - ds.cy);
-    if (distFromCenter < disc.clientWidth * 0.14) {
+    if (distFromCenter < (discWidthRef.current || 300) * 0.14) {
       deltaDeg = dx * 0.45;
     }
 
@@ -681,7 +720,7 @@ export default function RotatingFlavorSlider({
                     width={240}
                     height={240}
                     draggable={false}
-                    style={{ opacity: i ? 0 : 1 }}
+                    style={{ opacity: i ? 0 : 1, visibility: i ? "hidden" : "visible" }}
                   />
                 )}
                 {(r || l) && (
@@ -695,7 +734,7 @@ export default function RotatingFlavorSlider({
                     width={240}
                     height={240}
                     draggable={false}
-                    style={{ opacity: i ? 0 : 1 }}
+                    style={{ opacity: i ? 0 : 1, visibility: i ? "hidden" : "visible" }}
                   />
                 )}
               </React.Fragment>
@@ -741,6 +780,7 @@ export default function RotatingFlavorSlider({
             <div
               ref={cake}
               className={"rfs-cake" + (isDragging ? " is-dragging" : "")}
+              data-cursor={isDragging ? "Spinning" : "Spin / Drag"}
               role="slider"
               aria-label="Turn vinyl record to browse experience tracks"
               aria-valuemin={1}

@@ -13,44 +13,37 @@ export default defineConfig({
     strictPort: true,
   },
   build: {
-    chunkSizeWarningLimit: 750,
+    chunkSizeWarningLimit: 650,
     rolldownOptions: {
       output: {
-        manualChunks(id) {
-          if (!id.includes("node_modules")) return undefined;
-          if (
-            id.includes("three") ||
-            id.includes("@react-three") ||
-            id.includes("react-reconciler") ||
-            id.includes("camera-controls") ||
-            id.includes("troika") ||
-            id.includes("maath") ||
-            id.includes("suspend-react")
-          ) {
-            return "vendor-three";
-          }
-          if (
-            id.includes("gsap") ||
-            id.includes("lenis") ||
-            id.includes("animejs")
-          ) {
-            return "vendor-motion";
-          }
-          if (
-            id.includes("react-dom") ||
-            id.includes("\\react\\") ||
-            id.includes("/react/")
-          ) {
-            return "vendor-react";
-          }
-          if (
-            id.includes("lucide-react") ||
-            id.includes("clsx") ||
-            id.includes("tailwind-merge")
-          ) {
-            return "vendor-ui";
-          }
-          return undefined;
+        codeSplitting: {
+          groups: [
+            {
+              name: "vendor-react",
+              test: /[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/,
+              priority: 40,
+            },
+            {
+              name: "vendor-three-core",
+              test: /[\\/]node_modules[\\/]three[\\/]/,
+              priority: 30,
+            },
+            {
+              name: "vendor-r3f",
+              test: /@react-three|react-reconciler|three-stdlib|camera-controls|troika|maath|suspend-react/,
+              priority: 25,
+            },
+            {
+              name: "vendor-motion",
+              test: /[\\/]node_modules[\\/]gsap[\\/]/,
+              priority: 20,
+            },
+            {
+              name: "vendor-ui",
+              test: /[\\/]node_modules[\\/](lucide-react|clsx|tailwind-merge)[\\/]/,
+              priority: 10,
+            },
+          ],
         },
       },
     },
