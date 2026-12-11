@@ -37,7 +37,7 @@ function lerpAt(values, p) {
   return values[i] + (values[j] - values[i]) * (p - i);
 }
 
-/** Opacity of center label i at position p: smoothly crossfades across neighbours. */
+/** Opacity of layered backgrounds: holds base steady so incoming image crossfades cleanly without dipping. */
 function photoOpacity(i, p) {
   const base = Math.floor(p);
   return i === base ? 1 : i === base + 1 ? p - base : 0;
@@ -85,16 +85,18 @@ const CSS =
   ".rfs-root:focus-visible{box-shadow:inset 0 0 0 2px #fff}" +
   ".rfs-stage{position:absolute;inset:0;--u:min(1cqw,1.7cqh)}" +
   "@container (max-width:640px){.rfs-stage{--u:min(1.25cqw,1.2cqh)}.rfs-stage .rfs-wheel{top:79%}.rfs-stage .rfs-copy{top:max(80px,calc(var(--u) * 10));width:min(92%,440px)}.rfs-stage .rfs-cake{box-shadow:0 calc(var(--u) * -.3) calc(var(--u) * 1.6) rgba(0,0,0,.36),0 0 0 1px rgba(255,255,255,.14)}}" +
-  ".rfs-shade{position:absolute;inset:0;background:radial-gradient(circle at 50% 85%,rgba(255,255,255,0.08) 0%,rgba(0,0,0,0.28) 72%,rgba(0,0,0,0.44) 100%);pointer-events:none}" +
+  ".rfs-bgs{position:absolute;inset:0;pointer-events:none;overflow:hidden;opacity:.82}" +
+  ".rfs-bg-img{position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover;transform:scale(1.04);filter:contrast(1.04) saturate(.92);mask-image:radial-gradient(ellipse 84% 78% at 50% 48%,rgba(0,0,0,.92) 30%,rgba(0,0,0,.46) 66%,transparent 100%);-webkit-mask-image:radial-gradient(ellipse 84% 78% at 50% 48%,rgba(0,0,0,.92) 30%,rgba(0,0,0,.46) 66%,transparent 100%);will-change:opacity}" +
+  ".rfs-shade{position:absolute;inset:0;background:radial-gradient(ellipse 76% 72% at 50% 62%,rgba(6,9,16,.14) 0%,rgba(5,8,15,.54) 68%,rgba(3,5,10,.9) 100%),linear-gradient(180deg,rgba(4,6,12,.9) 0%,rgba(6,9,16,.74) 36%,rgba(6,9,16,.38) 64%,rgba(4,6,12,.56) 100%);pointer-events:none}" +
   ".rfs-copy{position:absolute;left:50%;top:max(76px,calc(var(--u) * 5.2));transform:translateX(-50%);width:min(90%,calc(var(--u) * 60));display:grid;text-align:center}" +
-  ".rfs-txt{grid-area:1/1}" +
-  ".rfs-eyebrow{display:inline-flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;margin-bottom:calc(var(--u) * .45);font-family:var(--font-mono,monospace);font-size:max(11px,calc(var(--u) * .76));letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.88)}" +
-  ".rfs-pill{padding:2px 9px;border-radius:9999px;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.12);color:#fff}" +
+  ".rfs-txt{grid-area:1/1;text-shadow:0 2px 18px rgba(0,0,0,.85),0 1px 4px rgba(0,0,0,.9)}" +
+  ".rfs-eyebrow{display:inline-flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;margin-bottom:calc(var(--u) * .45);font-family:var(--font-mono,monospace);font-size:max(11px,calc(var(--u) * .76));letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.92)}" +
+  ".rfs-pill{padding:2px 9px;border-radius:9999px;border:1px solid rgba(255,255,255,.28);background:rgba(4,6,12,.58);color:#fff}" +
   ".rfs-title{margin:0;font-size:clamp(22px,calc(var(--u) * 2.2),38px);font-weight:700;letter-spacing:-.025em;line-height:1.1;color:#fff}" +
-  ".rfs-org{margin:calc(var(--u) * .35) 0 0;font-size:clamp(14px,calc(var(--u) * 1.05),18px);font-weight:500;color:rgba(255,255,255,.92)}" +
-  ".rfs-desc{margin:calc(var(--u) * .5) auto 0;max-width:66ch;font-size:clamp(12px,calc(var(--u) * .9),15px);line-height:1.45;color:rgba(255,255,255,.88)}" +
+  ".rfs-org{margin:calc(var(--u) * .35) 0 0;font-size:clamp(14px,calc(var(--u) * 1.05),18px);font-weight:500;color:rgba(255,255,255,.94)}" +
+  ".rfs-desc{margin:calc(var(--u) * .5) auto 0;max-width:66ch;font-size:clamp(12px,calc(var(--u) * .9),15px);line-height:1.45;color:rgba(255,255,255,.92)}" +
   ".rfs-points{margin:calc(var(--u) * .55) auto 0;padding:0;list-style:none;display:flex;flex-wrap:wrap;justify-content:center;gap:6px;max-width:72ch}" +
-  ".rfs-point{font-family:var(--font-mono,monospace);font-size:max(10px,calc(var(--u) * .72));line-height:1.25;padding:3px 9px;border-radius:9999px;background:rgba(0,0,0,.24);border:1px solid rgba(255,255,255,.2);color:rgba(255,255,255,.94)}" +
+  ".rfs-point{font-family:var(--font-mono,monospace);font-size:max(10px,calc(var(--u) * .72));line-height:1.25;padding:3px 9px;border-radius:9999px;background:rgba(4,6,12,.64);border:1px solid rgba(255,255,255,.22);color:rgba(255,255,255,.96)}" +
   ".rfs-wheel{position:absolute;left:50%;top:calc(100% + var(--u) * .5);width:0;height:0}" +
   ".rfs-ring{position:absolute;left:calc(var(--u) * -42);top:calc(var(--u) * -42);width:calc(var(--u) * 84);height:calc(var(--u) * 84);overflow:visible;pointer-events:none}" +
   ".rfs-ring text{fill:#fff;font-family:var(--font-mono,monospace);font-size:3.5px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;cursor:pointer;pointer-events:auto}" +
@@ -117,7 +119,7 @@ const CSS =
   ".rfs-nav:focus-visible{outline:2px solid #fff;outline-offset:2px}" +
   ".rfs-nav[data-dir=prev]{left:max(16px,calc(var(--u) * 2.4))}" +
   ".rfs-nav[data-dir=next]{right:max(16px,calc(var(--u) * 2.4))}" +
-  ".rfs-hint{position:absolute;bottom:max(16px,calc(var(--u) * 1.6));left:50%;transform:translateX(-50%);font-family:var(--font-mono,monospace);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.72);pointer-events:none;white-space:nowrap}" +
+  ".rfs-hint{position:absolute;bottom:max(16px,calc(var(--u) * 1.6));left:50%;transform:translateX(-50%);font-family:var(--font-mono,monospace);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.78);text-shadow:0 1px 8px rgba(0,0,0,.85);pointer-events:none;white-space:nowrap}" +
   "@container (max-width:640px){.rfs-hint{display:none}}" +
   ".rfs-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}";
 
@@ -146,6 +148,7 @@ function Chevron({ flip }) {
 function VinylPlatterBase({ uid }) {
   const rimId = `${uid}-rim`;
   const sheenId = `${uid}-sheen`;
+  const holeMaskId = `${uid}-hole`;
 
   return (
     <svg
@@ -156,6 +159,18 @@ function VinylPlatterBase({ uid }) {
       className="rfs-cake-base"
     >
       <defs>
+        <mask
+          id={holeMaskId}
+          maskUnits="userSpaceOnUse"
+          x="-100"
+          y="-100"
+          width="200"
+          height="200"
+        >
+          <circle r="100" fill="#fff" />
+          <circle r="38" fill="#000" />
+        </mask>
+
         <radialGradient id={rimId} cx="50%" cy="50%" r="50%">
           <stop offset="0%" stopColor="#1A1D24" />
           <stop offset="55%" stopColor="#0D0E12" />
@@ -173,26 +188,28 @@ function VinylPlatterBase({ uid }) {
         </linearGradient>
       </defs>
 
-      <circle r="99" fill={`url(#${rimId})`} />
+      <g mask={`url(#${holeMaskId})`}>
+        <circle r="99" fill={`url(#${rimId})`} />
 
-      {/* Conical turntable sheen wedges that visibly sweep as the disc spins */}
-      <path
-        d="M 0,0 L -38,-91 A 98.5,98.5 0 0 1 36,-92 Z"
-        fill="rgba(255,255,255,0.09)"
-      />
-      <path
-        d="M 0,0 L 38,91 A 98.5,98.5 0 0 1 -36,92 Z"
-        fill="rgba(255,255,255,0.07)"
-      />
-      <path
-        d="M 0,0 L -93,-34 A 98.5,98.5 0 0 1 -74,-65 Z"
-        fill="rgba(255,255,255,0.05)"
-      />
-      <path
-        d="M 0,0 L 93,34 A 98.5,98.5 0 0 1 74,65 Z"
-        fill="rgba(255,255,255,0.05)"
-      />
-      <circle r="97.5" fill={`url(#${sheenId})`} opacity="0.6" />
+        {/* Conical turntable sheen wedges that visibly sweep as the disc spins */}
+        <path
+          d="M 0,0 L -38,-91 A 98.5,98.5 0 0 1 36,-92 Z"
+          fill="rgba(255,255,255,0.09)"
+        />
+        <path
+          d="M 0,0 L 38,91 A 98.5,98.5 0 0 1 -36,92 Z"
+          fill="rgba(255,255,255,0.07)"
+        />
+        <path
+          d="M 0,0 L -93,-34 A 98.5,98.5 0 0 1 -74,-65 Z"
+          fill="rgba(255,255,255,0.05)"
+        />
+        <path
+          d="M 0,0 L 93,34 A 98.5,98.5 0 0 1 74,65 Z"
+          fill="rgba(255,255,255,0.05)"
+        />
+        <circle r="97.5" fill={`url(#${sheenId})`} opacity="0.6" />
+      </g>
 
       <circle
         r="98.2"
@@ -222,39 +239,6 @@ function VinylPlatterBase({ uid }) {
         strokeWidth="0.3"
         strokeDasharray="18 6 42 5"
       />
-    </svg>
-  );
-}
-
-/** Per-track center paper record label that crossfades smoothly over the spinning LP platter. */
-function VinylCenterLabel({ slide, index, uid }) {
-  const accent = slide.labelColor || "#1D4ED8";
-  const trackTag = slide.trackNo || String(index + 1).padStart(2, "0");
-  const labelTitle = (slide.labelTitle || slide.name || "").toUpperCase();
-  const labelSub = (slide.period || "33 RPM").toUpperCase();
-  const labelGradId = `${uid}-label-${index}`;
-  const upperArcId = `${uid}-uarc-${index}`;
-  const lowerArcId = `${uid}-larc-${index}`;
-
-  return (
-    <svg
-      viewBox="-100 -100 200 200"
-      width="100%"
-      height="100%"
-      role={slide.alt || slide.title ? "img" : undefined}
-      aria-label={slide.alt || `${slide.title} vinyl disc`}
-      style={{ display: "block" }}
-    >
-      <defs>
-        <radialGradient id={labelGradId} cx="42%" cy="34%" r="65%">
-          <stop offset="0%" stopColor={accent} />
-          <stop offset="100%" stopColor="#0F172A" />
-        </radialGradient>
-        <path id={upperArcId} d="M -27,0 A 27,27 0 1 1 27,0" fill="none" />
-        <path id={lowerArcId} d="M -28,4 A 28,28 0 0 0 28,4" fill="none" />
-      </defs>
-
-      <circle r="38" fill={`url(#${labelGradId})`} />
       <circle
         r="37.4"
         fill="none"
@@ -267,53 +251,18 @@ function VinylCenterLabel({ slide, index, uid }) {
         stroke="rgba(255,255,255,0.22)"
         strokeWidth="0.3"
       />
-
-      <text
-        fill="rgba(255,255,255,0.92)"
-        fontSize="4.1"
-        fontWeight="700"
-        letterSpacing="1.35"
-        fontFamily="var(--font-mono, monospace)"
-        textAnchor="middle"
-      >
-        <textPath href={`#${upperArcId}`} startOffset="50%">
-          {`SIDE ${trackTag} · ${labelTitle}`}
-        </textPath>
-      </text>
-
-      <text
-        x="0"
-        y="-12.5"
-        fill="rgba(255,255,255,0.85)"
-        fontSize="3.3"
-        fontWeight="600"
-        letterSpacing="0.8"
-        fontFamily="var(--font-mono, monospace)"
-        textAnchor="middle"
-      >
-        {labelSub}
-      </text>
-
-      <text
-        fill="rgba(255,255,255,0.85)"
-        fontSize="3.3"
-        fontWeight="600"
-        letterSpacing="1.1"
-        fontFamily="var(--font-mono, monospace)"
-        textAnchor="middle"
-      >
-        <textPath href={`#${lowerArcId}`} startOffset="50%">
-          33 1/3 RPM · HIGH FIDELITY
-        </textPath>
-      </text>
-
       <circle
         r="7.4"
-        fill="#E2E8F0"
-        stroke="rgba(15,23,42,0.5)"
+        fill="rgba(226,232,240,0.22)"
+        stroke="rgba(255,255,255,0.45)"
         strokeWidth="0.5"
       />
-      <circle r="4.6" fill="#0B0C10" />
+      <circle
+        r="4.6"
+        fill="none"
+        stroke="rgba(255,255,255,0.35)"
+        strokeWidth="0.4"
+      />
     </svg>
   );
 }
@@ -339,6 +288,7 @@ export default function RotatingFlavorSlider({
   const cake = React.useRef(null);
   const dot = React.useRef(null);
   const photos = React.useRef([]);
+  const bgs = React.useRef([]);
   const texts = React.useRef([]);
   const names = React.useRef([]);
   const decors = React.useRef([]);
@@ -419,11 +369,24 @@ export default function RotatingFlavorSlider({
       for (let i = 0; i < n; i++) {
         const d = clampedP - i;
         const near = Math.max(0, 1 - Math.abs(d));
+        const op = photoOpacity(i, clampedP);
         const ph = photos.current[i];
         if (ph) {
-          const op = photoOpacity(i, clampedP);
           ph.style.opacity = String(op);
           ph.style.visibility = op > 0.002 ? "visible" : "hidden";
+        }
+        const bg = bgs.current[i];
+        if (bg) {
+          const opStr = op.toFixed(3);
+          const visStr = op > 0.002 ? "visible" : "hidden";
+          if (bg.__op !== opStr) {
+            bg.__op = opStr;
+            bg.style.opacity = opStr;
+          }
+          if (bg.__vis !== visStr) {
+            bg.__vis = visStr;
+            bg.style.visibility = visStr;
+          }
         }
         const tx = texts.current[i];
         if (tx) {
@@ -715,6 +678,29 @@ export default function RotatingFlavorSlider({
         tabIndex={0}
         onKeyDown={onKey}
       >
+        <div className="rfs-bgs" aria-hidden="true">
+          {slides.map((s, i) =>
+            s.bgImage ? (
+              <img
+                key={"bg" + i}
+                ref={(el) => {
+                  bgs.current[i] = el;
+                }}
+                className="rfs-bg-img"
+                src={s.bgImage}
+                alt=""
+                loading={i === 0 ? "eager" : "lazy"}
+                decoding="async"
+                draggable={false}
+                style={{
+                  objectPosition: s.bgPosition || "50% 38%",
+                  opacity: i ? 0 : 1,
+                  visibility: i ? "hidden" : "visible",
+                }}
+              />
+            ) : null
+          )}
+        </div>
         <div className="rfs-shade" />
         <div className="rfs-stage">
           {slides.map((s, i) => {
@@ -808,16 +794,16 @@ export default function RotatingFlavorSlider({
               onPointerCancel={handleDiscPointerUp}
             >
               <VinylPlatterBase uid={id} />
-              {slides.map((s, i) => (
-                <div
-                  key={"c" + i}
-                  ref={(el) => {
-                    photos.current[i] = el;
-                  }}
-                  className="rfs-cake-layer"
-                  style={{ opacity: i ? 0 : 1 }}
-                >
-                  {s.image ? (
+              {slides.map((s, i) =>
+                s.image ? (
+                  <div
+                    key={"c" + i}
+                    ref={(el) => {
+                      photos.current[i] = el;
+                    }}
+                    className="rfs-cake-layer"
+                    style={{ opacity: i ? 0 : 1 }}
+                  >
                     <img
                       src={s.image}
                       alt={i === active ? s.alt ?? s.title : ""}
@@ -825,11 +811,9 @@ export default function RotatingFlavorSlider({
                       height={440}
                       draggable={false}
                     />
-                  ) : (
-                    <VinylCenterLabel slide={s} index={i} uid={id} />
-                  )}
-                </div>
-              ))}
+                  </div>
+                ) : null
+              )}
             </div>
 
             <svg

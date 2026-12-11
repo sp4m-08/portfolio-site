@@ -5,6 +5,8 @@ const EXPERIENCE_META = [
   {
     name: "svnt",
     labelTitle: "SVNT INFOTECH",
+    bgImage: "/exp-bg-1.jpg",
+    bgPosition: "50% 34%",
     color: "#172A4D",
     labelColor: "#2563EB",
     description:
@@ -19,6 +21,8 @@ const EXPERIENCE_META = [
   {
     name: "schneider",
     labelTitle: "SCHNEIDER",
+    bgImage: "/exp-bg-6.jpg",
+    bgPosition: "50% 24%",
     color: "#123A2E",
     labelColor: "#047857",
     description:
@@ -33,6 +37,8 @@ const EXPERIENCE_META = [
   {
     name: "kalkini",
     labelTitle: "KALKINI",
+    bgImage: "/exp-bg-3.jpg",
+    bgPosition: "50% 32%",
     color: "#2C1F4A",
     labelColor: "#6D28D9",
     description:
@@ -47,6 +53,8 @@ const EXPERIENCE_META = [
   {
     name: "xibotix",
     labelTitle: "XIBOTIX",
+    bgImage: "/exp-bg-4.jpg",
+    bgPosition: "50% 28%",
     color: "#422019",
     labelColor: "#C2410C",
     description:
@@ -73,6 +81,8 @@ export default function Experience() {
       location: item.location,
       description: meta.description || item.points[0],
       points: meta.tags || [],
+      bgImage: meta.bgImage || "",
+      bgPosition: meta.bgPosition || "50% 38%",
       color: meta.color || "#172A4D",
       labelColor: meta.labelColor || "#2563EB",
       alt: `${item.role} at ${item.company} vinyl record disc`,
@@ -95,6 +105,8 @@ export default function Experience() {
       "200+ Workshop Attendees",
       "React.js + Firebase",
     ],
+    bgImage: "/exp-bg-5.jpg",
+    bgPosition: "50% 46%",
     color: "#1E293B",
     labelColor: "#1D4ED8",
     alt: `${leadership.role} at ${leadership.org} vinyl record disc`,
@@ -116,6 +128,8 @@ export default function Experience() {
       secondaryEdu.detail,
       "Electronics & Communication",
     ],
+    bgImage: "/exp-bg-2.jpg",
+    bgPosition: "50% 34%",
     color: "#183042",
     labelColor: "#0369A1",
     alt: `${primaryEdu.school} education vinyl record disc`,
