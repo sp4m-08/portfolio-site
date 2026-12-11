@@ -126,7 +126,7 @@ export default function SiteHeader({ onOpenCli, playIntro = true }) {
   }, []);
 
   return (
-    <header className="fixed top-0 left-0 right-0 z-50 border-b border-[var(--color-border)] bg-[color-mix(in_srgb,var(--color-background)_84%,transparent)] backdrop-blur-md">
+    <header className="fixed top-0 left-0 right-0 z-50 border-b border-[var(--color-border)] bg-[color-mix(in_srgb,var(--color-background)_94%,transparent)] sm:bg-[color-mix(in_srgb,var(--color-background)_84%,transparent)] sm:backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-8">
         {/* Brand monogram */}
         <a

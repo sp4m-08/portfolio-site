@@ -859,7 +859,11 @@ export default function GlyphFanMotionStory({
         } else {
           put(stageC, "visibility", "visible");
           if (exitC > 0.001) {
-            put(stageC, "transform", `translate3d(0,${(H - rC.bottom).toFixed(1)}px,0)`);
+            if (!isCoarsePointer) {
+              put(stageC, "transform", `translate3d(0,${(H - rC.bottom).toFixed(1)}px,0)`);
+            } else {
+              put(stageC, "transform", "none");
+            }
             if (stageCSheet) {
               put(stageCSheet, "transform", `scale(${(1 - exitC * 0.075).toFixed(4)})`);
               put(stageCSheet, "opacity", (1 - exitC * 0.68).toFixed(3));

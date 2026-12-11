@@ -320,7 +320,7 @@ export default function TechStack() {
     <section
       ref={sectionRef}
       id="stack"
-      className="relative isolate overflow-hidden bg-[var(--color-surface)] px-4 pt-20 pb-24 sm:px-8 sm:pt-28 sm:pb-28 text-[var(--color-foreground)] shadow-[0_-20px_50px_-24px_rgba(0,0,0,0.16)]"
+      className="relative isolate overflow-hidden bg-[var(--color-surface)] px-4 pt-20 pb-24 sm:px-8 sm:pt-28 sm:pb-28 text-[var(--color-foreground)] sm:shadow-[0_-20px_50px_-24px_rgba(0,0,0,0.16)]"
     >
       <InteractiveGrid
         cellSize={48}

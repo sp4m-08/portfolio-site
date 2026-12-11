@@ -137,13 +137,8 @@ function PortfolioShell() {
 
     const preloadSections = () => {
       if (disposed) return;
-      void Promise.allSettled([
-        import("./sections/Projects"),
-        import("./sections/Experience"),
-        import("./sections/Patents"),
-        import("./sections/TechStack"),
-        import("./components/Footer"),
-      ]);
+      // Warm only the immediate next section so mobile initial swipes never parse 5 chunks at once
+      void import("./sections/Projects");
     };
 
     const onFirstInteraction = () => {
@@ -154,9 +149,9 @@ function PortfolioShell() {
       window.removeEventListener("wheel", onFirstInteraction);
 
       if (typeof window.requestIdleCallback === "function") {
-        idleId = window.requestIdleCallback(preloadSections, { timeout: 400 });
+        idleId = window.requestIdleCallback(preloadSections, { timeout: 1200 });
       } else {
-        timeoutId = window.setTimeout(preloadSections, 80);
+        timeoutId = window.setTimeout(preloadSections, 240);
       }
     };
 

@@ -312,5 +312,14 @@ describe("src/lib/section-curtain.js", () => {
     assert.equal(exitEnd.transform, "translate3d(0,14.00svh,0) scale(0.9450)");
     assert.equal(exitEnd.clipPath, "inset(0% 3.80% 0% 3.80% round 26.0px)");
     assert.equal(exitEnd.opacity, "0.380");
+
+    const mobileEntry = portalEntryStyle(0, { minScale: 0.95, coarse: true });
+    assert.equal(mobileEntry.clipPath, "none");
+    assert.equal(mobileEntry.transform, "scale(0.9500)");
+
+    const mobileExit = curtainExitStyle(1, { minScale: 0.95, minOpacity: 0.42, coarse: true });
+    assert.equal(mobileExit.clipPath, "none");
+    assert.equal(mobileExit.transform, "scale(0.9500)");
+    assert.equal(mobileExit.opacity, "0.420");
   });
 });

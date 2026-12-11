@@ -110,7 +110,7 @@ export default function Projects({ onSelectProject }) {
     <section
       ref={sectionRef}
       id="work"
-      className="relative isolate min-h-[100svh] overflow-hidden bg-[var(--color-background)] pt-20 pb-20 sm:pt-28 sm:pb-24 text-[var(--color-foreground)] shadow-[0_-24px_60px_-14px_rgba(0,0,0,0.45)]"
+      className="relative isolate min-h-[100svh] overflow-hidden bg-[var(--color-background)] pt-20 pb-20 sm:pt-28 sm:pb-24 text-[var(--color-foreground)] sm:shadow-[0_-24px_60px_-14px_rgba(0,0,0,0.45)]"
     >
       <InteractiveGrid
         cellSize={52}

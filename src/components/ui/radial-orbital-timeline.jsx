@@ -19,6 +19,7 @@ export default function RadialOrbitalTimeline({
   const [expandedId, setExpandedId] = useState(null);
   const [radius, setRadius] = useState(230);
   const [reducedMotion, setReducedMotion] = useState(false);
+  const [coarsePointer, setCoarsePointer] = useState(false);
 
   const containerRef = useRef(null);
   const orbitRef = useRef(null);
@@ -42,13 +43,19 @@ export default function RadialOrbitalTimeline({
   useEffect(() => {
     if (typeof window === "undefined" || !window.matchMedia) return;
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const coarseMq = window.matchMedia("(pointer: coarse)");
     const sync = () => {
       reducedMotionRef.current = mq.matches;
       setReducedMotion(mq.matches);
+      setCoarsePointer(coarseMq.matches);
     };
     sync();
     mq.addEventListener("change", sync);
-    return () => mq.removeEventListener("change", sync);
+    coarseMq.addEventListener("change", sync);
+    return () => {
+      mq.removeEventListener("change", sync);
+      coarseMq.removeEventListener("change", sync);
+    };
   }, []);
 
   const paintNodes = useCallback(
@@ -63,17 +70,30 @@ export default function RadialOrbitalTimeline({
 
         const deg = ((i / total) * 360 + angleDeg) % 360;
         const rad = (deg * Math.PI) / 180;
-        const x = r * Math.cos(rad);
-        const y = r * Math.sin(rad);
+        const x = (r * Math.cos(rad)).toFixed(1);
+        const y = (r * Math.sin(rad)).toFixed(1);
         const isExpanded = activeId === item.id;
-        const z = isExpanded ? 200 : Math.round(100 + 50 * Math.cos(rad));
-        const op = isExpanded
-          ? 1
-          : Math.max(0.48, Math.min(1, 0.48 + 0.52 * ((1 + Math.sin(rad)) / 2)));
+        const z = String(isExpanded ? 200 : Math.round(100 + 50 * Math.cos(rad)));
+        const op = (
+          isExpanded
+            ? 1
+            : Math.max(0.48, Math.min(1, 0.48 + 0.52 * ((1 + Math.sin(rad)) / 2)))
+        ).toFixed(2);
+        const tf = `translate3d(${x}px, ${y}px, 0)`;
 
-        el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
-        el.style.zIndex = String(z);
-        el.style.opacity = op.toFixed(3);
+        const cache = el.__orbit || (el.__orbit = {});
+        if (cache.tf !== tf) {
+          cache.tf = tf;
+          el.style.transform = tf;
+        }
+        if (cache.z !== z) {
+          cache.z = z;
+          el.style.zIndex = z;
+        }
+        if (cache.op !== op) {
+          cache.op = op;
+          el.style.opacity = op;
+        }
       }
     },
     [timelineData]
@@ -303,7 +323,7 @@ export default function RadialOrbitalTimeline({
         {/* Central orbital hub */}
         {centerImage ? (
           <div className="pointer-events-none relative z-10 flex h-24 w-24 sm:h-32 sm:w-32 items-center justify-center">
-            {!reducedMotion && (
+            {!reducedMotion && !coarsePointer && (
               <>
                 <span className="absolute h-26 w-26 sm:h-36 sm:w-36 animate-ping rounded-full border border-[var(--color-accent)]/30 opacity-45" />
                 <span
@@ -313,19 +333,13 @@ export default function RadialOrbitalTimeline({
               </>
             )}
 
-            {/* Soft blurred edge halo echoing image hues into section background */}
-            <img
-              src={centerImage}
-              alt=""
+            {/* Lightweight pure-CSS ambient glow around centerpiece */}
+            <span
               aria-hidden="true"
-              loading="lazy"
-              decoding="async"
-              className="absolute inset-0 h-full w-full scale-115 rounded-full object-cover object-top opacity-70 grayscale contrast-110 blur-md"
+              className="absolute -inset-4 rounded-full opacity-75"
               style={{
-                maskImage:
-                  "radial-gradient(circle, black 42%, rgba(0,0,0,0.5) 68%, transparent 100%)",
-                WebkitMaskImage:
-                  "radial-gradient(circle, black 42%, rgba(0,0,0,0.5) 68%, transparent 100%)",
+                background:
+                  "radial-gradient(circle, color-mix(in srgb, var(--color-accent) 18%, transparent) 0%, transparent 70%)",
               }}
             />
 
@@ -346,7 +360,7 @@ export default function RadialOrbitalTimeline({
           </div>
         ) : (
           <div className="pointer-events-none relative z-10 flex h-16 w-16 sm:h-20 sm:w-20 items-center justify-center rounded-full bg-gradient-to-br from-[#1D4ED8] via-[#2563EB] to-[#0EA5E9] shadow-[0_0_40px_color-mix(in_srgb,var(--color-accent)_40%,transparent)]">
-            {!reducedMotion && (
+            {!reducedMotion && !coarsePointer && (
               <>
                 <span className="absolute h-22 w-22 sm:h-28 sm:w-28 animate-ping rounded-full border border-[var(--color-accent)]/35 opacity-55" />
                 <span

@@ -48,7 +48,7 @@ class TextureErrorBoundary extends React.Component {
   }
 }
 
-function TexturedMoonMesh({ onClick, reducedMotion }) {
+function TexturedMoonMesh({ onClick, reducedMotion, lowPower = false }) {
   const meshRef = useRef(null);
   const colorMap = useTexture(MOON_TEXTURE_URL);
 
@@ -58,11 +58,13 @@ function TexturedMoonMesh({ onClick, reducedMotion }) {
     }
   });
 
+  const segments = lowPower ? 32 : 64;
+
   return (
     <mesh
       ref={meshRef}
-      castShadow
-      receiveShadow
+      castShadow={!lowPower}
+      receiveShadow={!lowPower}
       onClick={onClick}
       onPointerOver={() => {
         document.body.style.cursor = "pointer";
@@ -71,11 +73,11 @@ function TexturedMoonMesh({ onClick, reducedMotion }) {
         document.body.style.cursor = "auto";
       }}
     >
-      <sphereGeometry args={[RADIUS, 64, 64]} />
+      <sphereGeometry args={[RADIUS, segments, segments]} />
       <meshStandardMaterial
         map={colorMap}
-        bumpMap={colorMap}
-        bumpScale={0.02}
+        bumpMap={lowPower ? undefined : colorMap}
+        bumpScale={lowPower ? 0 : 0.02}
         roughness={0.82}
         metalness={0.08}
       />
@@ -83,7 +85,7 @@ function TexturedMoonMesh({ onClick, reducedMotion }) {
   );
 }
 
-function FallbackMoonMesh({ onClick, reducedMotion }) {
+function FallbackMoonMesh({ onClick, reducedMotion, lowPower = false }) {
   const meshRef = useRef(null);
   const proceduralMap = useMemo(() => createProceduralMoonTexture(), []);
 
@@ -97,13 +99,15 @@ function FallbackMoonMesh({ onClick, reducedMotion }) {
     }
   });
 
+  const segments = lowPower ? 28 : 48;
+
   return (
-    <mesh ref={meshRef} castShadow receiveShadow onClick={onClick}>
-      <sphereGeometry args={[RADIUS, 48, 48]} />
+    <mesh ref={meshRef} castShadow={!lowPower} receiveShadow={!lowPower} onClick={onClick}>
+      <sphereGeometry args={[RADIUS, segments, segments]} />
       <meshStandardMaterial
         map={proceduralMap}
-        bumpMap={proceduralMap}
-        bumpScale={0.02}
+        bumpMap={lowPower ? undefined : proceduralMap}
+        bumpScale={lowPower ? 0 : 0.02}
         roughness={0.82}
         metalness={0.08}
       />
@@ -657,11 +661,29 @@ export function LunarGravityScene({ autoStartRing = false, portraitScale = true,
       )}
 
       <group rotation={[Math.PI / 8, 0, 0]}>
-        <Suspense fallback={<FallbackMoonMesh onClick={handleMoonClick} reducedMotion={reducedMotion} />}>
+        <Suspense
+          fallback={
+            <FallbackMoonMesh
+              onClick={handleMoonClick}
+              reducedMotion={reducedMotion}
+              lowPower={isLowPowerMobile}
+            />
+          }
+        >
           <TextureErrorBoundary
-            fallback={<FallbackMoonMesh onClick={handleMoonClick} reducedMotion={reducedMotion} />}
+            fallback={
+              <FallbackMoonMesh
+                onClick={handleMoonClick}
+                reducedMotion={reducedMotion}
+                lowPower={isLowPowerMobile}
+              />
+            }
           >
-            <TexturedMoonMesh onClick={handleMoonClick} reducedMotion={reducedMotion} />
+            <TexturedMoonMesh
+              onClick={handleMoonClick}
+              reducedMotion={reducedMotion}
+              lowPower={isLowPowerMobile}
+            />
           </TextureErrorBoundary>
           <ParticleRing
             ringState={ringState}
