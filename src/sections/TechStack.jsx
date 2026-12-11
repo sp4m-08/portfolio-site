@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { TechIcon } from "../components/TechIcons";
 import { CoverflowCarousel } from "../components/ui/coverflow-carousel";
 import { HoverCard } from "../components/ui/hover-card";
 import { InteractiveGrid } from "../components/ui/interactive-grid";
 import { LiquidTabs } from "../components/ui/liquid-tabs";
+import { attachSectionCurtain } from "../lib/section-curtain";
 import { skills } from "../data/content";
 
 const TOOL_PROOFS = {
@@ -286,7 +287,29 @@ const STACK_SLIDES = [
 
 export default function TechStack() {
   const [activeCategory, setActiveCategory] = useState("All");
+  const sectionRef = useRef(null);
+  const contentRef = useRef(null);
   const categories = ["All", ...skills.map((s) => s.category)];
+
+  useEffect(() => {
+    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ?? false;
+    const detachEntry = attachSectionCurtain({
+      triggerEl: sectionRef.current,
+      targetEl: sectionRef.current,
+      reducedMotion: reduced,
+      entry: { start: "top bottom", end: "top 68%", insetPct: 1.2, radiusPx: 22, minScale: 0.985, topRoundOnly: true },
+    });
+    const detachExit = attachSectionCurtain({
+      triggerEl: sectionRef.current,
+      targetEl: contentRef.current,
+      reducedMotion: reduced,
+      exit: { start: "bottom bottom", end: "bottom top", shiftVh: 0, minScale: 0.98, minOpacity: 0.55, insetPct: 0 },
+    });
+    return () => {
+      detachEntry();
+      detachExit();
+    };
+  }, []);
 
   const visibleGroups =
     activeCategory === "All"
@@ -295,15 +318,16 @@ export default function TechStack() {
 
   return (
     <section
+      ref={sectionRef}
       id="stack"
-      className="relative overflow-hidden border-t border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-20 sm:px-8 sm:py-28 text-[var(--color-foreground)]"
+      className="relative isolate overflow-hidden bg-[var(--color-surface)] px-4 pt-20 pb-24 sm:px-8 sm:pt-28 sm:pb-28 text-[var(--color-foreground)] shadow-[0_-20px_50px_-24px_rgba(0,0,0,0.16)]"
     >
       <InteractiveGrid
         cellSize={48}
         strokeOpacity={0.04}
         className="z-0 [mask-image:radial-gradient(780px_420px_at_50%_22%,white_14%,transparent_80%)]"
       />
-      <div className="relative z-10 mx-auto max-w-7xl">
+      <div ref={contentRef} className="relative z-10 mx-auto max-w-7xl">
         <div>
           <h2 className="text-[clamp(2rem,4.5vw,3.6rem)] font-semibold tracking-[-0.03em] leading-[1.06]">
             Technical Stack

@@ -395,7 +395,7 @@ const EASE_OUT = "cubic-bezier(.2,.9,.3,1)";
 const EASE_SPRING = "cubic-bezier(.16,1,.3,1)";
 
 const CSS = `
-.fsf{position:relative;isolation:isolate;container-type:inline-size;display:flex;flex-direction:column;width:100%;box-sizing:border-box;overflow:hidden;overflow:clip;color:var(--fsf-ink);background:var(--fsf-bg);border-top:1px solid var(--color-border);font-family:var(--fsf-font);-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;transition:background-color .25s ease,color .25s ease}
+.fsf{position:relative;isolation:isolate;container-type:inline-size;display:flex;flex-direction:column;width:100%;box-sizing:border-box;overflow:hidden;overflow:clip;color:var(--fsf-ink);background:var(--fsf-bg);box-shadow:0 -18px 46px -22px rgba(0,0,0,.16);font-family:var(--fsf-font);-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;transition:background-color .25s ease,color .25s ease}
 :where(.fsf) *{box-sizing:border-box}
 :where(.fsf) button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;text-align:inherit}
 :where(.fsf) a{color:inherit;text-decoration:none}

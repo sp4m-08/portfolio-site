@@ -355,6 +355,8 @@ export default function GlyphFanMotionStory({
     const trackB = q(".gf-trackB");
     const trackC = q(".gf-trackC");
     const stageB = q(".gf-stageB");
+    const stageC = q(".gf-stageC");
+    const stageCSheet = q(".gf-stageC-sheet");
     const cards = qa(".gf-card");
     const h1 = q(".gf-h1");
     const heroRole = q(".gf-hero-role");
@@ -844,6 +846,34 @@ export default function GlyphFanMotionStory({
           );
           put(n, "opacity", clamp(qq * 4).toFixed(3));
         });
+
+        // Sheet curtain recede while Work portal rises over Track C
+        const exitC = reduce ? 0 : smooth(0, 1, (H - rC.bottom) / Math.max(1, H));
+        if (rC.bottom <= -4) {
+          put(stageC, "visibility", "hidden");
+          put(stageC, "transform", "none");
+          if (stageCSheet) {
+            put(stageCSheet, "transform", "none");
+            put(stageCSheet, "opacity", "1");
+          }
+        } else {
+          put(stageC, "visibility", "visible");
+          if (exitC > 0.001) {
+            put(stageC, "transform", `translate3d(0,${(H - rC.bottom).toFixed(1)}px,0)`);
+            if (stageCSheet) {
+              put(stageCSheet, "transform", `scale(${(1 - exitC * 0.075).toFixed(4)})`);
+              put(stageCSheet, "opacity", (1 - exitC * 0.68).toFixed(3));
+            }
+          } else {
+            put(stageC, "transform", "none");
+            if (stageCSheet) {
+              put(stageCSheet, "transform", "none");
+              put(stageCSheet, "opacity", "1");
+            }
+          }
+        }
+      } else {
+        put(stageC, "visibility", "hidden");
       }
 
       const scrollSettling =
@@ -1190,6 +1220,7 @@ export default function GlyphFanMotionStory({
       {/* Scene 6: 3D Flying Verified Engineering Records */}
       <section className="gf-trackC" id="gf-records" aria-label="Verified engineering highlights">
         <div className="gf-stageC">
+          <div className="gf-stageC-sheet">
           <span className="gf-ring gf-ringC" style={{ "--i": 1 }} aria-hidden="true" />
           <h2 className="gf-nhead">
             <span className="gf-l">
@@ -1225,6 +1256,7 @@ export default function GlyphFanMotionStory({
               </figcaption>
             </figure>
           ))}
+          </div>
         </div>
       </section>
     </div>
@@ -1323,8 +1355,9 @@ const CSS = `
 .gf-stk.gf-on{transform:rotate(var(--r)) scale(1);opacity:1}
 .gf-stkgroup .gf-stk{font-size:.38em;transform:translateY(-50%) rotate(var(--r)) scale(0)}
 .gf-stkgroup .gf-stk.gf-on{transform:translateY(-50%) rotate(var(--r)) scale(1)}
-.gf-trackC{position:relative;height:calc(var(--gf-h) * 3.4);background:#090A0D}
+.gf-trackC{position:relative;isolation:isolate;height:calc(var(--gf-h) * 3.4);background:#090A0D}
 .gf-stageC{position:sticky;top:0;height:var(--gf-h);overflow:hidden;background:#090A0D;color:#fff;perspective:1200px}
+.gf-stageC-sheet{position:absolute;inset:0;perspective:1200px}
 .gf-ringC{left:8%;top:40%}
 .gf-nhead{position:absolute;z-index:30;left:0;right:0;top:calc(var(--gf-h) * .14);text-align:center;font-size:clamp(24px,3.5vw,58px);font-weight:600;letter-spacing:-.03em;line-height:1.08;padding:0 16px}
 .gf-nhead [style]{display:inline-block;opacity:0;transform:translate3d(0,.28em,0);transition:opacity .5s ease,transform .6s cubic-bezier(.2,.8,.2,1)}

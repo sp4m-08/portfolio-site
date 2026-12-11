@@ -19,6 +19,7 @@ import {
   interactionIcon,
   rubberBand,
 } from "../src/components/ui/ui-interaction-motion.js";
+import { curtainExitStyle, portalEntryStyle } from "../src/lib/section-curtain.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = path.resolve(__dirname, "..");
@@ -288,5 +289,28 @@ describe("src/components/ui/ui-interaction-motion.js", () => {
     const stoppedVal = spring.get();
     flushFrame(16);
     assert.equal(spring.get(), stoppedVal);
+  });
+});
+
+describe("src/lib/section-curtain.js", () => {
+  it("portalEntryStyle and curtainExitStyle reset cleanly at resting boundaries", () => {
+    assert.deepEqual(portalEntryStyle(1), {
+      transform: "none",
+      clipPath: "none",
+      opacity: "1",
+    });
+    const entryStart = portalEntryStyle(0, { insetPct: 4.5, radiusPx: 28, minScale: 0.95 });
+    assert.equal(entryStart.transform, "scale(0.9500)");
+    assert.equal(entryStart.clipPath, "inset(0% 4.50% 0% 4.50% round 28.0px)");
+
+    assert.deepEqual(curtainExitStyle(0), {
+      transform: "none",
+      clipPath: "none",
+      opacity: "1",
+    });
+    const exitEnd = curtainExitStyle(1, { shiftVh: 14, minScale: 0.945, minOpacity: 0.38, insetPct: 3.8, radiusPx: 26 });
+    assert.equal(exitEnd.transform, "translate3d(0,14.00svh,0) scale(0.9450)");
+    assert.equal(exitEnd.clipPath, "inset(0% 3.80% 0% 3.80% round 26.0px)");
+    assert.equal(exitEnd.opacity, "0.380");
   });
 });

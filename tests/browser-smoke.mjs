@@ -201,13 +201,30 @@ async function runDesktopChecks(browser, check) {
       return `persisted=${expectedTheme}`;
     });
 
-    await check("desktop: LiquidTabs switches 3D Orbit -> Index, Inspect details opens/closes ProjectModal", async () => {
+    await check("desktop: RadialOrbitalTimeline expands node, LiquidTabs switches Orbital -> Index, ProjectModal opens/closes", async () => {
       const workSection = page.locator("#work");
       await workSection.scrollIntoViewIfNeeded();
-      const orbitTab = workSection.locator('[role="tab"][data-liquid-tab="solar"]');
+      const orbitalTab = workSection.locator('[role="tab"][data-liquid-tab="orbital"]');
       const indexTab = workSection.locator('[role="tab"][data-liquid-tab="index"]');
-      await orbitTab.waitFor({ state: "visible" });
-      assert.equal(await orbitTab.getAttribute("aria-selected"), "true");
+      await orbitalTab.waitFor({ state: "visible" });
+      assert.equal(await orbitalTab.getAttribute("aria-selected"), "true");
+
+      const firstNode = workSection.locator('button[data-orbital-node="1"]');
+      await firstNode.waitFor({ state: "visible" });
+      await firstNode.focus();
+      await firstNode.click();
+      assert.equal(await firstNode.getAttribute("aria-expanded"), "true");
+
+      const inspectCodeBtn = workSection.locator('button:has-text("Inspect Code")');
+      await inspectCodeBtn.waitFor({ state: "visible" });
+      await inspectCodeBtn.click();
+
+      const orbitalModal = page.locator('[role="dialog"]').filter({
+        has: page.locator("#project-modal-title"),
+      });
+      await orbitalModal.waitFor({ state: "visible" });
+      await page.keyboard.press("Escape");
+      await orbitalModal.waitFor({ state: "detached" });
 
       await indexTab.click();
       assert.equal(await indexTab.getAttribute("aria-selected"), "true");
@@ -222,7 +239,7 @@ async function runDesktopChecks(browser, check) {
       await projectDialog.waitFor({ state: "visible" });
       await page.keyboard.press("Escape");
       await projectDialog.waitFor({ state: "detached" });
-      return "modal opened & closed on Escape";
+      return "orbital node expanded & modal opened/closed";
     });
 
     await check("desktop: InteractiveGrid SVG <rect> count <= 45 across full scrolled DOM", async () => {

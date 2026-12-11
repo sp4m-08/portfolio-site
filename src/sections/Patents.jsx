@@ -21,7 +21,7 @@ export default function Patents() {
     <section
       id="patents"
       aria-label="Indian Patent Publications, achievements, and certifications"
-      className="scroll-mt-0 relative w-full border-t border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-foreground)]"
+      className="scroll-mt-0 relative w-full bg-[var(--color-background)] text-[var(--color-foreground)]"
     >
       <CaseStackScroll
         cards={cards}

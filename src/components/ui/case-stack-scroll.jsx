@@ -11,6 +11,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { attachSectionCurtain } from "../../lib/section-curtain";
 import {
   Award,
   CheckCircle2,
@@ -612,7 +613,15 @@ export default function CaseStackScroll({
     triggerRef.current = st;
     stData.target = clamp(st.progress, 0, 1) * Math.max(0, n - 1);
     wakeRef.current?.();
+    const detachCurtain = attachSectionCurtain({
+      triggerEl: trackRef.current,
+      targetEl: rootRef.current,
+      reducedMotion: reducedMotionRef.current,
+      entry: { start: "top bottom", end: "top 68%", insetPct: 1.4, radiusPx: 22, minScale: 0.985, topRoundOnly: true },
+      exit: { start: "bottom bottom", end: "bottom top", shiftVh: 12, minScale: 0.95, minOpacity: 0.44, insetPct: 3.2, radiusPx: 24 },
+    });
     return () => {
+      detachCurtain();
       st.kill();
       triggerRef.current = null;
     };
@@ -984,7 +993,7 @@ export default function CaseStackScroll({
 }
 
 const CSS = `
-.cs-track{position:relative;width:100%}
+.cs-track{position:relative;isolation:isolate;width:100%;box-shadow:0 -24px 60px -18px rgba(0,0,0,.28)}
 .cs-root{position:relative;height:var(--cs-h);min-height:520px;width:100%;overflow:hidden;background:var(--color-background,#FAFAFA);color:var(--color-foreground,#141416);font-family:var(--font-sans,"Schibsted Grotesk",ui-sans-serif,system-ui,sans-serif);container:cs/inline-size;user-select:none;-webkit-user-select:none;outline:none}
 .cs-root.cs-sticky{position:sticky;top:0}
 .cs-root img{max-width:none}

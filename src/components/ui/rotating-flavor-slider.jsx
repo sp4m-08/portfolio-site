@@ -3,6 +3,7 @@
 import * as React from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { attachSectionCurtain } from "../../lib/section-curtain";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -79,7 +80,7 @@ const GROOVE_RADII = [
 const TRACK_BAND_RADII = [88.4, 76.2, 61.5, 44.6];
 
 const CSS =
-  ".rfs-track{position:relative;width:100%}" +
+  ".rfs-track{position:relative;isolation:isolate;width:100%}" +
   ".rfs-root{position:sticky;top:0;width:100%;overflow:hidden;container-type:size;color:#fff;outline:none;user-select:none;touch-action:pan-y}" +
   ".rfs-root:focus-visible{box-shadow:inset 0 0 0 2px #fff}" +
   ".rfs-stage{position:absolute;inset:0;--u:min(1cqw,1.7cqh)}" +
@@ -554,12 +555,21 @@ export default function RotatingFlavorSlider({
     };
     mq.addEventListener("change", onMq);
 
+    const detachCurtain = attachSectionCurtain({
+      triggerEl: track.current,
+      targetEl: root.current,
+      reducedMotion: mq.matches,
+      entry: { start: "top bottom", end: "top top", insetPct: 4.5, radiusPx: 28, minScale: 0.95 },
+      exit: { start: "bottom bottom", end: "bottom top", shiftVh: 14, minScale: 0.945, minOpacity: 0.38, insetPct: 3.8, radiusPx: 26 },
+    });
+
     return () => {
       mq.removeEventListener("change", onMq);
       document.removeEventListener("visibilitychange", syncTicker);
       if (tickerAttached) gsap.ticker.remove(tick);
       io?.disconnect();
       ro?.disconnect();
+      detachCurtain();
       st.kill();
       trigger.current = null;
     };
