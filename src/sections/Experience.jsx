@@ -116,8 +116,8 @@ export default function Experience() {
   const secondaryEdu = education[1];
   const educationSlide = {
     trackNo: String(internSlides.length + 2).padStart(2, "0"),
-    name: "vit ece",
-    labelTitle: "VIT ECE",
+    name: "education",
+    labelTitle: "EDUCATION",
     title: primaryEdu.degree,
     company: primaryEdu.school,
     period: primaryEdu.period,

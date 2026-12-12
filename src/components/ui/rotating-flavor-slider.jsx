@@ -85,11 +85,11 @@ const CSS =
   ".rfs-root:focus-visible{box-shadow:inset 0 0 0 2px #fff}" +
   ".rfs-stage{position:absolute;inset:0;--u:min(1cqw,1.7cqh)}" +
   "@container (max-width:640px){.rfs-stage{--u:min(1.25cqw,1.2cqh)}.rfs-stage .rfs-wheel{top:79%}.rfs-stage .rfs-copy{top:max(80px,calc(var(--u) * 10));width:min(92%,440px)}.rfs-stage .rfs-cake{box-shadow:0 calc(var(--u) * -.3) calc(var(--u) * 1.6) rgba(0,0,0,.36),0 0 0 1px rgba(255,255,255,.14)}}" +
-  ".rfs-bgs{position:absolute;inset:0;pointer-events:none;overflow:hidden;opacity:.82}" +
-  ".rfs-bg-img{position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover;transform:scale(1.04);filter:contrast(1.04) saturate(.92);mask-image:radial-gradient(ellipse 84% 78% at 50% 48%,rgba(0,0,0,.92) 30%,rgba(0,0,0,.46) 66%,transparent 100%);-webkit-mask-image:radial-gradient(ellipse 84% 78% at 50% 48%,rgba(0,0,0,.92) 30%,rgba(0,0,0,.46) 66%,transparent 100%);will-change:opacity}" +
-  ".rfs-shade{position:absolute;inset:0;background:radial-gradient(ellipse 76% 72% at 50% 62%,rgba(6,9,16,.14) 0%,rgba(5,8,15,.54) 68%,rgba(3,5,10,.9) 100%),linear-gradient(180deg,rgba(4,6,12,.9) 0%,rgba(6,9,16,.74) 36%,rgba(6,9,16,.38) 64%,rgba(4,6,12,.56) 100%);pointer-events:none}" +
+  ".rfs-bgs{position:absolute;inset:0;pointer-events:none;overflow:hidden}" +
+  ".rfs-bg-img{position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover;contain:strict}" +
+  ".rfs-shade{position:absolute;inset:0;background:radial-gradient(ellipse 72% 66% at 50% 56%,rgba(6,9,16,.28) 0%,rgba(5,8,15,.72) 64%,#04060B 100%),linear-gradient(180deg,rgba(4,6,12,.92) 0%,rgba(6,9,16,.76) 36%,rgba(6,9,16,.44) 64%,rgba(4,6,12,.74) 100%);pointer-events:none}" +
   ".rfs-copy{position:absolute;left:50%;top:max(76px,calc(var(--u) * 5.2));transform:translateX(-50%);width:min(90%,calc(var(--u) * 60));display:grid;text-align:center}" +
-  ".rfs-txt{grid-area:1/1;text-shadow:0 2px 18px rgba(0,0,0,.85),0 1px 4px rgba(0,0,0,.9)}" +
+  ".rfs-txt{grid-area:1/1;text-shadow:0 1px 4px rgba(0,0,0,.78)}" +
   ".rfs-eyebrow{display:inline-flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;margin-bottom:calc(var(--u) * .45);font-family:var(--font-mono,monospace);font-size:max(11px,calc(var(--u) * .76));letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.92)}" +
   ".rfs-pill{padding:2px 9px;border-radius:9999px;border:1px solid rgba(255,255,255,.28);background:rgba(4,6,12,.58);color:#fff}" +
   ".rfs-title{margin:0;font-size:clamp(22px,calc(var(--u) * 2.2),38px);font-weight:700;letter-spacing:-.025em;line-height:1.1;color:#fff}" +
@@ -144,11 +144,10 @@ function Chevron({ flip }) {
   );
 }
 
-/** Shared grooved vinyl platter rendered once so 60fps continuous rotation stays GPU-lightweight. */
+/** Shared grooved vinyl platter rendered once so 60fps continuous rotation stays GPU-lightweight (pure donut paths, zero SVG masks). */
 function VinylPlatterBase({ uid }) {
   const rimId = `${uid}-rim`;
   const sheenId = `${uid}-sheen`;
-  const holeMaskId = `${uid}-hole`;
 
   return (
     <svg
@@ -159,18 +158,6 @@ function VinylPlatterBase({ uid }) {
       className="rfs-cake-base"
     >
       <defs>
-        <mask
-          id={holeMaskId}
-          maskUnits="userSpaceOnUse"
-          x="-100"
-          y="-100"
-          width="200"
-          height="200"
-        >
-          <circle r="100" fill="#fff" />
-          <circle r="38" fill="#000" />
-        </mask>
-
         <radialGradient id={rimId} cx="50%" cy="50%" r="50%">
           <stop offset="0%" stopColor="#1A1D24" />
           <stop offset="55%" stopColor="#0D0E12" />
@@ -188,28 +175,35 @@ function VinylPlatterBase({ uid }) {
         </linearGradient>
       </defs>
 
-      <g mask={`url(#${holeMaskId})`}>
-        <circle r="99" fill={`url(#${rimId})`} />
+      <path
+        d="M 0,-99 A 99,99 0 1,1 0,99 A 99,99 0 1,1 0,-99 Z M 0,-38 A 38,38 0 1,0 0,38 A 38,38 0 1,0 0,-38 Z"
+        fillRule="evenodd"
+        fill={`url(#${rimId})`}
+      />
 
-        {/* Conical turntable sheen wedges that visibly sweep as the disc spins */}
-        <path
-          d="M 0,0 L -38,-91 A 98.5,98.5 0 0 1 36,-92 Z"
-          fill="rgba(255,255,255,0.09)"
-        />
-        <path
-          d="M 0,0 L 38,91 A 98.5,98.5 0 0 1 -36,92 Z"
-          fill="rgba(255,255,255,0.07)"
-        />
-        <path
-          d="M 0,0 L -93,-34 A 98.5,98.5 0 0 1 -74,-65 Z"
-          fill="rgba(255,255,255,0.05)"
-        />
-        <path
-          d="M 0,0 L 93,34 A 98.5,98.5 0 0 1 74,65 Z"
-          fill="rgba(255,255,255,0.05)"
-        />
-        <circle r="97.5" fill={`url(#${sheenId})`} opacity="0.6" />
-      </g>
+      {/* Annular turntable sheen wedges spanning r=38..98.5 so center stays cleanly hollow */}
+      <path
+        d="M -14.7,-35.1 L -38,-91 A 98.5,98.5 0 0 1 36,-92 L 13.9,-35.5 A 38,38 0 0 0 -14.7,-35.1 Z"
+        fill="rgba(255,255,255,0.09)"
+      />
+      <path
+        d="M 14.7,35.1 L 38,91 A 98.5,98.5 0 0 1 -36,92 L -13.9,35.5 A 38,38 0 0 0 14.7,35.1 Z"
+        fill="rgba(255,255,255,0.07)"
+      />
+      <path
+        d="M -35.8,-13.1 L -93,-34 A 98.5,98.5 0 0 1 -74,-65 L -28.6,-25.1 A 38,38 0 0 0 -35.8,-13.1 Z"
+        fill="rgba(255,255,255,0.05)"
+      />
+      <path
+        d="M 35.8,13.1 L 93,34 A 98.5,98.5 0 0 1 74,65 L 28.6,25.1 A 38,38 0 0 0 35.8,13.1 Z"
+        fill="rgba(255,255,255,0.05)"
+      />
+      <path
+        d="M 0,-97.5 A 97.5,97.5 0 1,1 0,97.5 A 97.5,97.5 0 1,1 0,-97.5 Z M 0,-38 A 38,38 0 1,0 0,38 A 38,38 0 1,0 0,-38 Z"
+        fillRule="evenodd"
+        fill={`url(#${sheenId})`}
+        opacity="0.6"
+      />
 
       <circle
         r="98.2"
@@ -390,14 +384,34 @@ export default function RotatingFlavorSlider({
         }
         const tx = texts.current[i];
         if (tx) {
-          tx.style.opacity = String(Math.max(0, 1 - Math.abs(d) * 1.6));
-          tx.style.transform = still
-            ? "none"
-            : `translateY(calc(var(--u) * ${(-d * 1.6).toFixed(3)}))`;
-          tx.style.visibility = Math.abs(d) < 0.7 ? "visible" : "hidden";
+          const txVis = Math.abs(d) < 0.7 ? "visible" : "hidden";
+          const txOp = Math.max(0, 1 - Math.abs(d) * 1.6).toFixed(2);
+          if (tx.__vis !== txVis) {
+            tx.__vis = txVis;
+            tx.style.visibility = txVis;
+          }
+          if (txVis === "visible") {
+            const txTf = still
+              ? "none"
+              : `translateY(calc(var(--u) * ${(-d * 1.6).toFixed(2)}))`;
+            if (tx.__op !== txOp) {
+              tx.__op = txOp;
+              tx.style.opacity = txOp;
+            }
+            if (tx.__tf !== txTf) {
+              tx.__tf = txTf;
+              tx.style.transform = txTf;
+            }
+          }
         }
         const nm = names.current[i];
-        if (nm) nm.style.opacity = String(0.62 + 0.38 * near);
+        if (nm) {
+          const nmOp = (0.62 + 0.38 * near).toFixed(2);
+          if (nm.__op !== nmOp) {
+            nm.__op = nmOp;
+            nm.style.opacity = nmOp;
+          }
+        }
         const [l, r] = decors.current[i] ?? [];
         const decorVisible = Math.abs(d) < 1;
         const t = clamp(d, -1, 1);
@@ -526,7 +540,26 @@ export default function RotatingFlavorSlider({
       exit: { start: "bottom bottom", end: "bottom top", shiftVh: 14, minScale: 0.945, minOpacity: 0.38, insetPct: 3.8, radiusPx: 26 },
     });
 
+    // Pre-decode slide backgrounds sequentially once idle so transitions never hitch
+    let decodeCancelled = false;
+    const decodeTimer = window.setTimeout(() => {
+      void (async () => {
+        for (const img of bgs.current) {
+          if (decodeCancelled) break;
+          if (img && typeof img.decode === "function") {
+            try {
+              await img.decode();
+            } catch {
+              // ignore decode rejection on detached images
+            }
+          }
+        }
+      })();
+    }, 150);
+
     return () => {
+      decodeCancelled = true;
+      window.clearTimeout(decodeTimer);
       mq.removeEventListener("change", onMq);
       document.removeEventListener("visibilitychange", syncTicker);
       if (tickerAttached) gsap.ticker.remove(tick);
@@ -689,7 +722,7 @@ export default function RotatingFlavorSlider({
                 className="rfs-bg-img"
                 src={s.bgImage}
                 alt=""
-                loading={i === 0 ? "eager" : "lazy"}
+                loading="eager"
                 decoding="async"
                 draggable={false}
                 style={{
